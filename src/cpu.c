@@ -4,15 +4,6 @@
 
 #include "cpu.h"
 
-#define CPU_FLAG_C_MASK         0b00000001
-#define CPU_FLAG_Z_MASK         0b00000010
-#define CPU_FLAG_I_MASK         0b00000100
-#define CPU_FLAG_D_MASK         0b00001000
-#define CPU_FLAG_B_MASK         0b00010000
-#define CPU_FLAG_1_MASK         0b00100000
-#define CPU_FLAG_V_MASK         0b01000000
-#define CPU_FLAG_N_MASK         0b10000000
-
 #define CPU_SET_FLAG_C(_fl)     ( _fl = _fl | CPU_FLAG_C_MASK )
 #define CPU_CLR_FLAG_C(_fl)     ( _fl = _fl & ~(CPU_FLAG_C_MASK) )
 #define CPU_IS_SET_FLAG_C(_fl)  ( (_fl & CPU_FLAG_C_MASK) == 0 ? false : true )
@@ -83,11 +74,42 @@ typedef struct
     cpu_mem_t   mem;
 } cpu_dev_t;
 
-static cpu_dev_t cpu_dev = { .regs.reg_P = CPU_FLAG_1_MASK };
+static cpu_dev_t cpu_dev =
+{
+    .regs =
+    {
+        .reg_P  = CPU_FLAG_1_MASK,
+        .reg_A  = 0,
+        .reg_X  = 0,
+        .reg_Y  = 0,
+        .reg_PC = 0,
+        .reg_S  = 0
+    }
+};
 
 static void CpuDebugPrintMemory(uint16_t start_addr, uint16_t finish_addr);
 static uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val);
 static uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val);
+
+void CpuReset(void)
+{
+    cpu_dev.regs.reg_P  = CPU_FLAG_1_MASK;
+    cpu_dev.regs.reg_A  = 0;
+    cpu_dev.regs.reg_X  = 0;
+    cpu_dev.regs.reg_Y  = 0;
+    cpu_dev.regs.reg_PC = 0;
+    cpu_dev.regs.reg_S  = 0;
+}
+
+uint8_t CpuGetStatusReg(void)
+{
+    return cpu_dev.regs.reg_P;
+}
+
+uint8_t CpuGetAReg(void)
+{
+    return cpu_dev.regs.reg_A;
+}
 
 void CpuAdcInstr(uint8_t op_code, uint8_t arg1, uint8_t arg2)
 {
@@ -143,9 +165,14 @@ void CpuAdcInstr(uint8_t op_code, uint8_t arg1, uint8_t arg2)
 void CpuInit(void)
 {
 
+    for(uint8_t i = 0; i < 0x18; i++)
+    {
+        CpuSetValToMem(0x40, i, i);
+    }
+    CpuDebugPrintMemory(0x4000 , 0x19);
 }
 
-void main(void)
+void f_main(void)
 {
     CpuSetValToMem(0x00, 0x00, 0xFF);
     CpuSetValToMem(0x08, 0x01, 0xAA);
