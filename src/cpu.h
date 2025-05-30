@@ -11,5 +11,7 @@
 #define CPU_FLAG_N_MASK         0b10000000
 
 void CpuInit(void);
+uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val);
+uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val);
 
 #endif /* _CPU_H */

@@ -78,7 +78,7 @@ static cpu_dev_t cpu_dev =
 {
     .regs =
     {
-        .reg_P  = CPU_FLAG_1_MASK,
+        .reg_P  = CPU_FLAG_1_MASK | CPU_FLAG_B_MASK,
         .reg_A  = 0,
         .reg_X  = 0,
         .reg_Y  = 0,
@@ -87,13 +87,12 @@ static cpu_dev_t cpu_dev =
     }
 };
 
-static void CpuDebugPrintMemory(uint16_t start_addr, uint16_t finish_addr);
-static uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val);
-static uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val);
+void CpuDebugPrintMemory(uint16_t start_addr, uint16_t finish_addr);
+static void CpuCheckAndChangeStatusReg(uint16_t res, uint8_t mem, uint8_t flags);
 
 void CpuReset(void)
 {
-    cpu_dev.regs.reg_P  = CPU_FLAG_1_MASK;
+    cpu_dev.regs.reg_P  = CPU_FLAG_1_MASK | CPU_FLAG_B_MASK;
     cpu_dev.regs.reg_A  = 0;
     cpu_dev.regs.reg_X  = 0;
     cpu_dev.regs.reg_Y  = 0;
@@ -125,8 +124,13 @@ void CpuAdcInstr(uint8_t op_code, uint8_t arg1, uint8_t arg2)
 
     switch(op_code)
     {
+        /* IMM */
         case 0x69:
             mem = arg1;
+            break;
+        /* ZP */
+        case 0x65:
+            CpuGetValFromMem(0x00, arg1, &mem);
             break;
         default:
             return;
@@ -134,32 +138,56 @@ void CpuAdcInstr(uint8_t op_code, uint8_t arg1, uint8_t arg2)
 
     res += mem;
 
-    CPU_CLR_FLAG_C(cpu_dev.regs.reg_P);
-    CPU_CLR_FLAG_Z(cpu_dev.regs.reg_P);
-    CPU_CLR_FLAG_N(cpu_dev.regs.reg_P);
-    CPU_CLR_FLAG_V(cpu_dev.regs.reg_P);
-
-    if (res > 0xFF)
-    {
-        CPU_SET_FLAG_C(cpu_dev.regs.reg_P);
-    }
-
-    if (res == 0)
-    {
-        CPU_SET_FLAG_Z(cpu_dev.regs.reg_P);
-    }
-
-    if (res & 0x80)
-    {
-        CPU_SET_FLAG_N(cpu_dev.regs.reg_P);
-    }
-
-    if ((res ^ cpu_dev.regs.reg_A) & (res ^ mem) & 0x80)
-    {
-        CPU_SET_FLAG_V(cpu_dev.regs.reg_P);
-    }
+    CpuCheckAndChangeStatusReg(res, mem, CPU_FLAG_C_MASK |
+                                         CPU_FLAG_Z_MASK |
+                                         CPU_FLAG_N_MASK |
+                                         CPU_FLAG_V_MASK );
 
     cpu_dev.regs.reg_A = res;
+}
+
+static void CpuCheckAndChangeStatusReg(uint16_t res, uint8_t mem, uint8_t flags)
+{
+    /* Carry Flag */
+    if (res > 0xFF)
+    {
+       cpu_dev.regs.reg_P |= flags & CPU_FLAG_C_MASK;
+       res = res & 0xFF;
+    }
+    else
+    {
+        cpu_dev.regs.reg_P &= ~(flags & CPU_FLAG_C_MASK);
+    }
+
+    /* Zero Flag */
+    if ((res & 0xFF) == 0)
+    {
+        cpu_dev.regs.reg_P |= flags & CPU_FLAG_Z_MASK;
+    }
+    else
+    {
+        cpu_dev.regs.reg_P &= ~(flags & CPU_FLAG_Z_MASK);
+    }
+
+    /* Negative Flag */
+    if ((res & 0xFF) & 0x80)
+    {
+        cpu_dev.regs.reg_P |= flags & CPU_FLAG_N_MASK;
+    }
+    else
+    {
+        cpu_dev.regs.reg_P &= ~(flags & CPU_FLAG_N_MASK);
+    }
+
+    /* Overflow Flag  */
+    if (((res & 0xFF) ^ cpu_dev.regs.reg_A) & ((res & 0xFF) ^ mem) & 0x80)
+    {
+        cpu_dev.regs.reg_P |= flags & CPU_FLAG_V_MASK;
+    }
+    else
+    {
+        cpu_dev.regs.reg_P &= ~(flags & CPU_FLAG_V_MASK);
+    }
 }
 
 void CpuInit(void)
@@ -202,7 +230,7 @@ void f_main(void)
     CpuDebugPrintMemory(0x4000 , 0x19);
 }
 
-static uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val)
+uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val)
 {
     uint16_t addr = addr_h << 8 | addr_l;
 
@@ -245,7 +273,7 @@ static uint8_t CpuGetValFromMem(uint8_t addr_h, uint8_t addr_l, uint8_t *val)
     return 1;
 }
 
-static uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val)
+uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val)
 {
     uint16_t addr = addr_h << 8 | addr_l;
 
@@ -287,7 +315,7 @@ static uint8_t CpuSetValToMem(uint8_t addr_h, uint8_t addr_l, uint8_t val)
     return 1;
 }
 
-static void CpuDebugPrintMemory(uint16_t start_addr, uint16_t size)
+void CpuDebugPrintMemory(uint16_t start_addr, uint16_t size)
 {
     uint8_t val;
     uint8_t res;
@@ -312,4 +340,16 @@ static void CpuDebugPrintMemory(uint16_t start_addr, uint16_t size)
         }
         printf("\n");
     }
+}
+
+void CpuDebugPrintStatusReg(void)
+{
+    printf("NV-BDIZC\n");
+
+    for (uint8_t i = 8; i > 0; i--)
+    {
+        printf("%d", (cpu_dev.regs.reg_P >> i - 1) & 0x01);
+    }
+
+    printf("\n");
 }
