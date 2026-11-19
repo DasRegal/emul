@@ -172,10 +172,28 @@ source("src/cpu.c")
             }
         }
 
-        describe("Instructions")
+        describe("ADC Instructions")
         {
-            context("ADC")
+            context("#Immediate")
             {
+                uint8_t temp_reg_a;
+                uint8_t data = 0x42;
+                CpuReset();
+
+                temp_reg_a = CpuGetAReg();
+                /*
+                 * A = 0
+                 * ADC #$7F
+                 * */
+                CpuAdcInstr(0x69, 0x7F, 0);
+
+                it("must be correct flag when no overflow")
+                {
+                    uint8_t status;
+
+                    status = CpuGetStatusReg() & CPU_FLAG_V_MASK;
+                    status not_to_eq(CPU_FLAG_V_MASK);
+                }
             }
         }
     }
