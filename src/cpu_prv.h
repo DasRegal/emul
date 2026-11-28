@@ -1,6 +1,76 @@
 #ifndef _CPU_PRV_H
 #define _CPU_PRV_H
 
+#define CPU_FLAG_C_MASK         0b00000001
+#define CPU_FLAG_Z_MASK         0b00000010
+#define CPU_FLAG_I_MASK         0b00000100
+#define CPU_FLAG_D_MASK         0b00001000
+#define CPU_FLAG_B_MASK         0b00010000
+#define CPU_FLAG_1_MASK         0b00100000
+#define CPU_FLAG_V_MASK         0b01000000
+#define CPU_FLAG_N_MASK         0b10000000
+
+#define CPU_IS_SET_FLAG_C(_fl)  ( ((_fl) & CPU_FLAG_C_MASK) == 0 ? false : true )
+
+/*
+ *  Pin out
+ *         .--\/--.
+ *  AD1 <- |01  40| -- +5V
+ *  AD2 <- |02  39| -> OUT0
+ * /RST -> |03  38| -> OUT1
+ *  A00 <- |04  37| -> OUT2
+ *  A01 <- |05  36| -> /OE1
+ *  A02 <- |06  35| -> /OE2
+ *  A03 <- |07  34| -> R/W
+ *  A04 <- |08  33| <- /NMI
+ *  A05 <- |09  32| <- /IRQ
+ *  A06 <- |10  31| -> M2
+ *  A07 <- |11  30| <- TST (usually GND)
+ *  A08 <- |12  29| <- CLK
+ *  A09 <- |13  28| <> D0
+ *  A10 <- |14  27| <> D1
+ *  A11 <- |15  26| <> D2
+ *  A12 <- |16  25| <> D3
+ *  A13 <- |17  24| <> D4
+ *  A14 <- |18  23| <> D5
+ *  A15 <- |19  22| <> D6
+ *  GND -- |20  21| <> D7
+ *         `------'
+ */
+typedef struct
+{
+    uint16_t    ad1;
+    uint16_t    ad2;
+    bool        nRst;
+    bool        out0;
+    bool        out1;
+    bool        out2;
+    bool        nOe1;
+    bool        nOe2;
+    bool        rw;
+    bool        nNMI;
+    bool        nIRQ;
+    bool        m2;
+    bool        tst;
+    bool        clk;
+    uint16_t    addr;
+    uint8_t     data;
+} cpu_interface_t;
+
+typedef enum
+{
+    CLK_EDGE_NONE = 0,
+    CLK_EDGE_RISING,
+    CLK_EDGE_FALLING
+} cpu_clk_edge_t;
+
+typedef struct
+{
+    bool            prev_clk;
+    uint8_t         ticks;
+    uint8_t         cur_cycles_instr;
+} cpu_clk_t;
+
 typedef enum
 {
     ADDR_MODE_NONE,
@@ -23,31 +93,76 @@ typedef enum
 
 typedef struct
 {
-    char            name[4];
+    uint8_t  reg_A;     /* Accumulator */
+    uint8_t  reg_P;     /* Status Register */
+    uint16_t reg_PC;    /* Program Counter */
+    uint8_t  reg_S;     /* Stack Pointer */
+    uint8_t  reg_X;     /* X Index */
+    uint8_t  reg_Y;     /* Y Index */
+} cpu_regs_t;
+
+typedef struct
+{
+    cpu_regs_t      regs;
+    cpu_clk_t       clk;
+    // uint8_t         pd_register;    /* Predecode register (PD) */
+    uint8_t         ir_register;    /* Instruction register (IR) */
+    uint8_t         t_state;
+    uint8_t         abh_register;   /* Address bus high register (ABH) */
+    uint8_t         abl_register;   /* Address bus low register (ABL) */
+    bool            rw;
+    bool            is_reset;
+} cpu_dev_t;
+
+typedef void (*cpu_op_func_t)(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+
+typedef struct
+{
+    const char      *mnemonic;
     cpu_addr_mode_t addr_mode;
     uint8_t         bytes;
     uint8_t         cycles;
+    cpu_op_func_t   execute;
 } cpu_instr_t;
 
-cpu_instr_t cpu_instr[][] =
+void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+
+/*
+ * cpu_instr_t cpu_instr_wcd_65c02[0xFF] =
+ * {
+ *     *  _0                             _1                              _2                                _3                             _4                              _5                              _6                              _7                            _8                             _9                              _A                             _B                             _C                                  _D                              _E                              _F                     *
+ *     {"BRK", ADDR_MODE_IMPL, 1, 7}, {"ORA", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"TSB", ADDR_MODE_ZPG,   2, 5}, {"ORA", ADDR_MODE_ZPG,   2, 3}, {"ASL", ADDR_MODE_ZPG,   2, 5}, {"RB0", ADDR_MODE_ZPG, 2, 5}, {"PHP", ADDR_MODE_IMPL, 1, 3}, {"ORA", ADDR_MODE_IMM,   2, 2}, {"ASL", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"TSB", ADDR_MODE_ABS,       3, 6}, {"ORA", ADDR_MODE_ABS,   3, 4}, {"ASL", ADDR_MODE_ABS,   3, 6}, {"BR0", ADDR_MODE_REL, 2, 5},
+ *     {"BPL", ADDR_MODE_REL,  2, 2}, {"ORA", ADDR_MODE_IND_Y, 2, 5}, {"ORA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"TRB", ADDR_MODE_ZPG,   2, 5}, {"ORA", ADDR_MODE_ZPG_X, 2, 4}, {"ASL", ADDR_MODE_ZPG_X, 2, 6}, {"RB1", ADDR_MODE_ZPG, 2, 5}, {"CLC", ADDR_MODE_IMPL, 1, 2}, {"ORA", ADDR_MODE_ABS_Y, 3, 4}, {"INC", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"TRB", ADDR_MODE_ABS,       3, 6}, {"ORA", ADDR_MODE_ABS_X, 3, 4}, {"ASL", ADDR_MODE_ABS_X, 3, 7}, {"BR1", ADDR_MODE_REL, 2, 5},
+ *     {"JSR", ADDR_MODE_ABS,  3, 6}, {"AND", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ZPG,   2, 3}, {"AND", ADDR_MODE_ZPG,   2, 3}, {"ROL", ADDR_MODE_ZPG,   2, 5}, {"RB2", ADDR_MODE_ZPG, 2, 5}, {"PLP", ADDR_MODE_IMPL, 1, 4}, {"AND", ADDR_MODE_IMM,   2, 2}, {"ROL", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ABS,       3, 4}, {"AND", ADDR_MODE_ABS,   3, 4}, {"ROL", ADDR_MODE_ABS,   3, 6}, {"BR2", ADDR_MODE_REL, 2, 5},
+ *     {"BMI", ADDR_MODE_REL,  2, 2}, {"AND", ADDR_MODE_IND_Y, 2, 5}, {"AND", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ZPG_X, 2, 4}, {"AND", ADDR_MODE_ZPG_X, 2, 4}, {"ROL", ADDR_MODE_ZPG_X, 2, 6}, {"RB3", ADDR_MODE_ZPG, 2, 5}, {"SEC", ADDR_MODE_IMPL, 1, 2}, {"AND", ADDR_MODE_ABS_Y, 3, 4}, {"DEC", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ABS_X,     3, 4}, {"AND", ADDR_MODE_ABS_X, 3, 4}, {"ROL", ADDR_MODE_ABS_X, 3, 7}, {"BR3", ADDR_MODE_REL, 2, 5},
+ *     {"RTI", ADDR_MODE_IMPL, 1, 6}, {"EOR", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"EOR", ADDR_MODE_ZPG,   2, 3}, {"LSR", ADDR_MODE_ZPG,   2, 5}, {"RB4", ADDR_MODE_ZPG, 2, 5}, {"PHA", ADDR_MODE_IMPL, 1, 3}, {"EOR", ADDR_MODE_IMM,   2, 2}, {"LSR", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_ABS,       3, 3}, {"EOR", ADDR_MODE_ABS,   3, 4}, {"LSR", ADDR_MODE_ABS,   3, 6}, {"BR4", ADDR_MODE_REL, 2, 5},
+ *     {"BVC", ADDR_MODE_REL,  2, 2}, {"EOR", ADDR_MODE_IND_Y, 2, 5}, {"EOR", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"EOR", ADDR_MODE_ZPG_X, 2, 4}, {"LSR", ADDR_MODE_ZPG_X, 2, 6}, {"RB5", ADDR_MODE_ZPG, 2, 5}, {"CLI", ADDR_MODE_IMPL, 1, 2}, {"EOR", ADDR_MODE_ABS_Y, 3, 4}, {"PHY", ADDR_MODE_IMPL, 1, 3}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,      0, 0}, {"EOR", ADDR_MODE_ABS_X, 3, 4}, {"LSR", ADDR_MODE_ABS_X, 3, 7}, {"BR5", ADDR_MODE_REL, 2, 5},
+ *     {"RTS", ADDR_MODE_IMPL, 1, 6}, {"ADC", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ZPG,   2, 3}, {"ADC", ADDR_MODE_ZPG,   2, 3}, {"ROR", ADDR_MODE_ZPG,   2, 5}, {"RB6", ADDR_MODE_ZPG, 2, 5}, {"PLA", ADDR_MODE_IMPL, 1, 4}, {"ADC", ADDR_MODE_IMM,   2, 2}, {"ROR", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_IND,       3, 5}, {"ADC", ADDR_MODE_ABS,   3, 4}, {"ROR", ADDR_MODE_ABS,   3, 6}, {"BR6", ADDR_MODE_REL, 2, 5},
+ *     {"BVS", ADDR_MODE_REL,  2, 2}, {"ADC", ADDR_MODE_IND_Y, 2, 5}, {"ADC", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ZPG_X, 2, 4}, {"ADC", ADDR_MODE_ZPG_X, 2, 4}, {"ROR", ADDR_MODE_ZPG_X, 2, 6}, {"RB7", ADDR_MODE_ZPG, 2, 5}, {"SEI", ADDR_MODE_IMPL, 1, 2}, {"ADC", ADDR_MODE_ABS_Y, 3, 4}, {"PLY", ADDR_MODE_IMPL, 1, 4}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_ABS_X_IND, 3, 6}, {"ADC", ADDR_MODE_ABS_X, 3, 4}, {"ROR", ADDR_MODE_ABS_X, 3, 7}, {"BR7", ADDR_MODE_REL, 2, 5},
+ *     {"BRA", ADDR_MODE_REL,  2, 3}, {"STA", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ZPG,   2, 3}, {"STA", ADDR_MODE_ZPG,   2, 3}, {"STX", ADDR_MODE_ZPG,   2, 3}, {"SB0", ADDR_MODE_ZPG, 2, 5}, {"DEY", ADDR_MODE_IMPL, 1, 2}, {"BIT", ADDR_MODE_IMM,   3, 2}, {"TXA", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ABS,       3, 4}, {"STA", ADDR_MODE_ABS,   3, 4}, {"STX", ADDR_MODE_ABS,   3, 4}, {"BS0", ADDR_MODE_REL, 2, 5},
+ *     {"BCC", ADDR_MODE_REL,  2, 2}, {"STA", ADDR_MODE_IND_Y, 2, 6}, {"STA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ZPG_X, 2, 4}, {"STA", ADDR_MODE_ZPG_X, 2, 4}, {"STX", ADDR_MODE_ZPG_Y, 2, 4}, {"SB1", ADDR_MODE_ZPG, 2, 5}, {"TYA", ADDR_MODE_IMPL, 1, 2}, {"STA", ADDR_MODE_ABS_Y, 3, 5}, {"TXS", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ABS,       3, 4}, {"STA", ADDR_MODE_ABS_X, 3, 5}, {"STZ", ADDR_MODE_ABS_X, 3, 4}, {"BS1", ADDR_MODE_REL, 2, 5},
+ *     {"LDY", ADDR_MODE_IMM,  2, 2}, {"LDA", ADDR_MODE_X_IND, 2, 6}, {"LDX", ADDR_MODE_IMM,     2, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ZPG,   2, 3}, {"LDA", ADDR_MODE_ZPG,   2, 3}, {"LDX", ADDR_MODE_ZPG,   2, 3}, {"SB2", ADDR_MODE_ZPG, 2, 5}, {"TAY", ADDR_MODE_IMPL, 1, 2}, {"LDA", ADDR_MODE_IMM,   2, 2}, {"TAX", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ABS,       3, 4}, {"LDA", ADDR_MODE_ABS,   3, 4}, {"LDX", ADDR_MODE_ABS,   3, 4}, {"BS2", ADDR_MODE_REL, 2, 5},
+ *     {"BCS", ADDR_MODE_REL,  2, 2}, {"LDA", ADDR_MODE_IND_Y, 2, 5}, {"LDA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ZPG_X, 2, 4}, {"LDA", ADDR_MODE_ZPG_X, 2, 4}, {"LDX", ADDR_MODE_ZPG_Y, 2, 4}, {"SB3", ADDR_MODE_ZPG, 2, 5}, {"CLV", ADDR_MODE_IMPL, 1, 2}, {"LDA", ADDR_MODE_ABS_Y, 3, 4}, {"TSX", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ABS_X,     3, 4}, {"LDA", ADDR_MODE_ABS_X, 3, 4}, {"LDX", ADDR_MODE_ABS_Y, 3, 4}, {"BS3", ADDR_MODE_REL, 2, 5},
+ *     {"CPY", ADDR_MODE_IMM,  2, 2}, {"CMP", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPY", ADDR_MODE_ZPG,   2, 3}, {"CMP", ADDR_MODE_ZPG,   2, 3}, {"DEC", ADDR_MODE_ZPG,   2, 5}, {"SB4", ADDR_MODE_ZPG, 2, 5}, {"INY", ADDR_MODE_IMPL, 1, 2}, {"CMP", ADDR_MODE_IMM,   2, 2}, {"DEX", ADDR_MODE_IMPL, 1, 2}, {"WAI", ADDR_MODE_IMPL, 1, 3}, {"CPY", ADDR_MODE_ABS,       3, 4}, {"CMP", ADDR_MODE_ABS,   3, 4}, {"DEC", ADDR_MODE_ABS,   3, 6}, {"BS4", ADDR_MODE_REL, 2, 5},
+ *     {"BNE", ADDR_MODE_REL,  2, 2}, {"CMP", ADDR_MODE_IND_Y, 2, 5}, {"CMP", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"CMP", ADDR_MODE_ZPG_X, 2, 4}, {"DEC", ADDR_MODE_ZPG_X, 2, 6}, {"SB5", ADDR_MODE_ZPG, 2, 5}, {"CLD", ADDR_MODE_IMPL, 1, 2}, {"CMP", ADDR_MODE_ABS_Y, 3, 4}, {"PHX", ADDR_MODE_IMPL, 1, 3}, {"STP", ADDR_MODE_IMPL, 1, 3}, {"???", ADDR_MODE_NONE,      0, 0}, {"CMP", ADDR_MODE_ABS_X, 3, 4}, {"DEC", ADDR_MODE_ABS_X, 3, 7}, {"BS5", ADDR_MODE_REL, 2, 5},
+ *     {"CPX", ADDR_MODE_IMM,  2, 2}, {"SBC", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPX", ADDR_MODE_ZPG,   2, 3}, {"SBC", ADDR_MODE_ZPG,   2, 3}, {"INC", ADDR_MODE_ZPG,   2, 5}, {"SB6", ADDR_MODE_ZPG, 2, 5}, {"INX", ADDR_MODE_IMPL, 1, 2}, {"SBC", ADDR_MODE_IMM,   2, 2}, {"NOP", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPX", ADDR_MODE_ABS,       3, 4}, {"SBC", ADDR_MODE_ABS,   3, 4}, {"INC", ADDR_MODE_ABS,   3, 6}, {"BS6", ADDR_MODE_REL, 2, 5},
+ *     {"BEQ", ADDR_MODE_REL,  2, 2}, {"SBC", ADDR_MODE_IND_Y, 2, 5}, {"SBC", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"SBC", ADDR_MODE_ZPG_X, 2, 4}, {"INC", ADDR_MODE_ZPG_X, 2, 6}, {"SB7", ADDR_MODE_ZPG, 2, 5}, {"SED", ADDR_MODE_IMPL, 1, 2}, {"SBC", ADDR_MODE_ABS_Y, 3, 4}, {"PLX", ADDR_MODE_IMPL, 1, 4}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,      0, 0}, {"SBC", ADDR_MODE_ABS_X, 3, 4}, {"INC", ADDR_MODE_ABS_X, 3, 7}, {"BS7", ADDR_MODE_REL, 2, 5},
+ * }
+ */
+
+cpu_instr_t cpu_instr_nmos[0xFF] =
 {
-    /*  _0                             _1                              _2                                _3                             _4                              _5                              _6                              _7                            _8                             _9                              _A                             _B                             _C                                  _D                              _E                              _F                        */
-    { {"BRK", ADDR_MODE_IMPL, 1, 7}, {"ORA", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"TSB", ADDR_MODE_ZPG,   2, 5}, {"ORA", ADDR_MODE_ZPG,   2, 3}, {"ASL", ADDR_MODE_ZPG,   2, 5}, {"RB0", ADDR_MODE_ZPG, 2, 5}, {"PHP", ADDR_MODE_IMPL, 1, 3}, {"ORA", ADDR_MODE_IMM,   2, 2}, {"ASL", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"TSB", ADDR_MODE_ABS,       3, 6}, {"ORA", ADDR_MODE_ABS,   3, 4}, {"ASL", ADDR_MODE_ABS,   3, 6}, {"BR0", ADDR_MODE_REL, 2, 5} },
-    { {"BPL", ADDR_MODE_REL,  2, 2}, {"ORA", ADDR_MODE_IND_Y, 2, 5}, {"ORA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"TRB", ADDR_MODE_ZPG,   2, 5}, {"ORA", ADDR_MODE_ZPG_X, 2, 4}, {"ASL", ADDR_MODE_ZPG_X, 2, 6}, {"RB1", ADDR_MODE_ZPG, 2, 5}, {"CLC", ADDR_MODE_IMPL, 1, 2}, {"ORA", ADDR_MODE_ABS_Y, 3, 4}, {"INC", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"TRB", ADDR_MODE_ABS,       3, 6}, {"ORA", ADDR_MODE_ABS_X, 3, 4}, {"ASL", ADDR_MODE_ABS_X, 3, 7}, {"BR1", ADDR_MODE_REL, 2, 5} },
-    { {"JSR", ADDR_MODE_ABS,  3, 6}, {"AND", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ZPG,   2, 3}, {"AND", ADDR_MODE_ZPG,   2, 3}, {"ROL", ADDR_MODE_ZPG,   2, 5}, {"RB2", ADDR_MODE_ZPG, 2, 5}, {"PLP", ADDR_MODE_IMPL, 1, 4}, {"AND", ADDR_MODE_IMM,   2, 2}, {"ROL", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ABS,       3, 4}, {"AND", ADDR_MODE_ABS,   3, 4}, {"ROL", ADDR_MODE_ABS,   3, 6}, {"BR2", ADDR_MODE_REL, 2, 5} },
-    { {"BMI", ADDR_MODE_REL,  2, 2}, {"AND", ADDR_MODE_IND_Y, 2, 5}, {"AND", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ZPG_X, 2, 4}, {"AND", ADDR_MODE_ZPG_X, 2, 4}, {"ROL", ADDR_MODE_ZPG_X, 2, 6}, {"RB3", ADDR_MODE_ZPG, 2, 5}, {"SEC", ADDR_MODE_IMPL, 1, 2}, {"AND", ADDR_MODE_ABS_Y, 3, 4}, {"DEC", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"BIT", ADDR_MODE_ABS_X,     3, 4}, {"AND", ADDR_MODE_ABS_X, 3, 4}, {"ROL", ADDR_MODE_ABS_X, 3, 7}, {"BR3", ADDR_MODE_REL, 2, 5} },
-    { {"RTI", ADDR_MODE_IMPL, 1, 6}, {"EOR", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"EOR", ADDR_MODE_ZPG,   2, 3}, {"LSR", ADDR_MODE_ZPG,   2, 5}, {"RB4", ADDR_MODE_ZPG, 2, 5}, {"PHA", ADDR_MODE_IMPL, 1, 3}, {"EOR", ADDR_MODE_IMM,   2, 2}, {"LSR", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_ABS,       3, 3}, {"EOR", ADDR_MODE_ABS,   3, 4}, {"LSR", ADDR_MODE_ABS,   3, 6}, {"BR4", ADDR_MODE_REL, 2, 5} },
-    { {"BVC", ADDR_MODE_REL,  2, 2}, {"EOR", ADDR_MODE_IND_Y, 2, 5}, {"EOR", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"EOR", ADDR_MODE_ZPG_X, 2, 4}, {"LSR", ADDR_MODE_ZPG_X, 2, 6}, {"RB5", ADDR_MODE_ZPG, 2, 5}, {"CLI", ADDR_MODE_IMPL, 1, 2}, {"EOR", ADDR_MODE_ABS_Y, 3, 4}, {"PHY", ADDR_MODE_IMPL, 1, 3}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,      0, 0}, {"EOR", ADDR_MODE_ABS_X, 3, 4}, {"LSR", ADDR_MODE_ABS_X, 3, 7}, {"BR5", ADDR_MODE_REL, 2, 5} },
-    { {"RTS", ADDR_MODE_IMPL, 1, 6}, {"ADC", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ZPG,   2, 3}, {"ADC", ADDR_MODE_ZPG,   2, 3}, {"ROR", ADDR_MODE_ZPG,   2, 5}, {"RB6", ADDR_MODE_ZPG, 2, 5}, {"PLA", ADDR_MODE_IMPL, 1, 4}, {"ADC", ADDR_MODE_IMM,   2, 2}, {"ROR", ADDR_MODE_A,    1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_IND,       3, 5}, {"ADC", ADDR_MODE_ABS,   3, 4}, {"ROR", ADDR_MODE_ABS,   3, 6}, {"BR6", ADDR_MODE_REL, 2, 5} },
-    { {"BVS", ADDR_MODE_REL,  2, 2}, {"ADC", ADDR_MODE_IND_Y, 2, 5}, {"ADC", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ZPG_X, 2, 4}, {"ADC", ADDR_MODE_ZPG_X, 2, 4}, {"ROR", ADDR_MODE_ZPG_X, 2, 6}, {"RB7", ADDR_MODE_ZPG, 2, 5}, {"SEI", ADDR_MODE_IMPL, 1, 2}, {"ADC", ADDR_MODE_ABS_Y, 3, 4}, {"PLY", ADDR_MODE_IMPL, 1, 4}, {"???", ADDR_MODE_NONE, 0, 0}, {"JMP", ADDR_MODE_ABS_X_IND, 3, 6}, {"ADC", ADDR_MODE_ABS_X, 3, 4}, {"ROR", ADDR_MODE_ABS_X, 3, 7}, {"BR7", ADDR_MODE_REL, 2, 5} },
-    { {"BRA", ADDR_MODE_REL,  2, 3}, {"STA", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ZPG,   2, 3}, {"STA", ADDR_MODE_ZPG,   2, 3}, {"STX", ADDR_MODE_ZPG,   2, 3}, {"SB0", ADDR_MODE_ZPG, 2, 5}, {"DEY", ADDR_MODE_IMPL, 1, 2}, {"BIT", ADDR_MODE_IMM,   3, 2}, {"TXA", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ABS,       3, 4}, {"STA", ADDR_MODE_ABS,   3, 4}, {"STX", ADDR_MODE_ABS,   3, 4}, {"BS0", ADDR_MODE_REL, 2, 5} },
-    { {"BCC", ADDR_MODE_REL,  2, 2}, {"STA", ADDR_MODE_IND_Y, 2, 6}, {"STA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"STY", ADDR_MODE_ZPG_X, 2, 4}, {"STA", ADDR_MODE_ZPG_X, 2, 4}, {"STX", ADDR_MODE_ZPG_Y, 2, 4}, {"SB1", ADDR_MODE_ZPG, 2, 5}, {"TYA", ADDR_MODE_IMPL, 1, 2}, {"STA", ADDR_MODE_ABS_Y, 3, 5}, {"TXS", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"STZ", ADDR_MODE_ABS,       3, 4}, {"STA", ADDR_MODE_ABS_X, 3, 5}, {"STZ", ADDR_MODE_ABS_X, 3, 4}, {"BS1", ADDR_MODE_REL, 2, 5} },
-    { {"LDY", ADDR_MODE_IMM,  2, 2}, {"LDA", ADDR_MODE_X_IND, 2, 6}, {"LDX", ADDR_MODE_IMM,     2, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ZPG,   2, 3}, {"LDA", ADDR_MODE_ZPG,   2, 3}, {"LDX", ADDR_MODE_ZPG,   2, 3}, {"SB2", ADDR_MODE_ZPG, 2, 5}, {"TAY", ADDR_MODE_IMPL, 1, 2}, {"LDA", ADDR_MODE_IMM,   2, 2}, {"TAX", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ABS,       3, 4}, {"LDA", ADDR_MODE_ABS,   3, 4}, {"LDX", ADDR_MODE_ABS,   3, 4}, {"BS2", ADDR_MODE_REL, 2, 5} },
-    { {"BCS", ADDR_MODE_REL,  2, 2}, {"LDA", ADDR_MODE_IND_Y, 2, 5}, {"LDA", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ZPG_X, 2, 4}, {"LDA", ADDR_MODE_ZPG_X, 2, 4}, {"LDX", ADDR_MODE_ZPG_Y, 2, 4}, {"SB3", ADDR_MODE_ZPG, 2, 5}, {"CLV", ADDR_MODE_IMPL, 1, 2}, {"LDA", ADDR_MODE_ABS_Y, 3, 4}, {"TSX", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"LDY", ADDR_MODE_ABS_X,     3, 4}, {"LDA", ADDR_MODE_ABS_X, 3, 4}, {"LDX", ADDR_MODE_ABS_Y, 3, 4}, {"BS3", ADDR_MODE_REL, 2, 5} },
-    { {"CPY", ADDR_MODE_IMM,  2, 2}, {"CMP", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPY", ADDR_MODE_ZPG,   2, 3}, {"CMP", ADDR_MODE_ZPG,   2, 3}, {"DEC", ADDR_MODE_ZPG,   2, 5}, {"SB4", ADDR_MODE_ZPG, 2, 5}, {"INY", ADDR_MODE_IMPL, 1, 2}, {"CMP", ADDR_MODE_IMM,   2, 2}, {"DEX", ADDR_MODE_IMPL, 1, 2}, {"WAI", ADDR_MODE_IMPL, 1, 3}, {"CPY", ADDR_MODE_ABS,       3, 4}, {"CMP", ADDR_MODE_ABS,   3, 4}, {"DEC", ADDR_MODE_ABS,   3, 6}, {"BS4", ADDR_MODE_REL, 2, 5} },
-    { {"BNE", ADDR_MODE_REL,  2, 2}, {"CMP", ADDR_MODE_IND_Y, 2, 5}, {"CMP", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"CMP", ADDR_MODE_ZPG_X, 2, 4}, {"DEC", ADDR_MODE_ZPG_X, 2, 6}, {"SB5", ADDR_MODE_ZPG, 2, 5}, {"CLD", ADDR_MODE_IMPL, 1, 2}, {"CMP", ADDR_MODE_ABS_Y, 3, 4}, {"PHX", ADDR_MODE_IMPL, 1, 3}, {"STP", ADDR_MODE_IMPL, 1, 3}, {"???", ADDR_MODE_NONE,      0, 0}, {"CMP", ADDR_MODE_ABS_X, 3, 4}, {"DEC", ADDR_MODE_ABS_X, 3, 7}, {"BS5", ADDR_MODE_REL, 2, 5} },
-    { {"CPX", ADDR_MODE_IMM,  2, 2}, {"SBC", ADDR_MODE_X_IND, 2, 6}, {"???", ADDR_MODE_NONE,    0, 0}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPX", ADDR_MODE_ZPG,   2, 3}, {"SBC", ADDR_MODE_ZPG,   2, 3}, {"INC", ADDR_MODE_ZPG,   2, 5}, {"SB6", ADDR_MODE_ZPG, 2, 5}, {"INX", ADDR_MODE_IMPL, 1, 2}, {"SBC", ADDR_MODE_IMM,   2, 2}, {"NOP", ADDR_MODE_IMPL, 1, 2}, {"???", ADDR_MODE_NONE, 0, 0}, {"CPX", ADDR_MODE_ABS,       3, 4}, {"SBC", ADDR_MODE_ABS,   3, 4}, {"INC", ADDR_MODE_ABS,   3, 6}, {"BS6", ADDR_MODE_REL, 2, 5} },
-    { {"BEQ", ADDR_MODE_REL,  2, 2}, {"SBC", ADDR_MODE_IND_Y, 2, 5}, {"SBC", ADDR_MODE_ZPG_IND, 2, 5}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,  0, 0}, {"SBC", ADDR_MODE_ZPG_X, 2, 4}, {"INC", ADDR_MODE_ZPG_X, 2, 6}, {"SB7", ADDR_MODE_ZPG, 2, 5}, {"SED", ADDR_MODE_IMPL, 1, 2}, {"SBC", ADDR_MODE_ABS_Y, 3, 4}, {"PLX", ADDR_MODE_IMPL, 1, 4}, {"???", ADDR_MODE_NONE, 0, 0}, {"???", ADDR_MODE_NONE,      0, 0}, {"SBC", ADDR_MODE_ABS_X, 3, 4}, {"INC", ADDR_MODE_ABS_X, 3, 7}, {"BS7", ADDR_MODE_REL, 2, 5} },
-}
+    [0x69] = {"ADC", ADDR_MODE_IMM,   2, 2, CpuOpAdc},
+    [0x65] = {"ADC", ADDR_MODE_ZPG,   2, 3, CpuOpAdc},
+    [0x75] = {"ADC", ADDR_MODE_ZPG_X, 2, 4, CpuOpAdc},
+    [0x6D] = {"ADC", ADDR_MODE_ABS,   3, 4, CpuOpAdc},
+    [0x7D] = {"ADC", ADDR_MODE_ABS_X, 3, 4, CpuOpAdc},
+    [0x79] = {"ADC", ADDR_MODE_ABS_Y, 3, 4, CpuOpAdc},
+    [0x61] = {"ADC", ADDR_MODE_X_IND, 2, 6, CpuOpAdc},
+    [0x71] = {"ADC", ADDR_MODE_IND_Y, 2, 5, CpuOpAdc},
+
+    [0x00] = {"BRK", ADDR_MODE_IMPL,  1, 7,CpuOpBrk}
+};
 
 #endif /* _CPU_PRV_H */
