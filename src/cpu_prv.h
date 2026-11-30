@@ -126,6 +126,8 @@ typedef struct
 } cpu_instr_t;
 
 void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 /*
@@ -161,6 +163,21 @@ cpu_instr_t cpu_instr_nmos[0xFF] =
     [0x79] = {"ADC", ADDR_MODE_ABS_Y, 3, 4, CpuOpAdc},
     [0x61] = {"ADC", ADDR_MODE_X_IND, 2, 6, CpuOpAdc},
     [0x71] = {"ADC", ADDR_MODE_IND_Y, 2, 5, CpuOpAdc},
+
+    [0x29] = {"AND", ADDR_MODE_IMM,   2, 2, CpuOpAnd},
+    [0x25] = {"AND", ADDR_MODE_ZPG,   2, 3, CpuOpAnd},
+    [0x35] = {"AND", ADDR_MODE_ZPG_X, 2, 4, CpuOpAnd},
+    [0x2D] = {"AND", ADDR_MODE_ABS,   3, 4, CpuOpAnd},
+    [0x3D] = {"AND", ADDR_MODE_ABS_X, 3, 4, CpuOpAnd},
+    [0x39] = {"AND", ADDR_MODE_ABS_Y, 3, 4, CpuOpAnd},
+    [0x21] = {"AND", ADDR_MODE_X_IND, 2, 6, CpuOpAnd},
+    [0x31] = {"AND", ADDR_MODE_IND_Y, 2, 5, CpuOpAnd},
+
+    [0x0A] = {"ASL", ADDR_MODE_A,     1, 2, CpuOpAsl},
+    [0x06] = {"ASL", ADDR_MODE_ZPG,   2, 5, CpuOpAsl},
+    [0x16] = {"ASL", ADDR_MODE_ZPG_X, 2, 6, CpuOpAsl},
+    [0x0E] = {"ASL", ADDR_MODE_ABS,   3, 6, CpuOpAsl},
+    [0x1E] = {"ASL", ADDR_MODE_ABS_X, 3, 7, CpuOpAsl},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  1, 7,CpuOpBrk}
 };

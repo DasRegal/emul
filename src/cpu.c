@@ -126,25 +126,27 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     addr_mode = cpu_instr_nmos[dev_ptr->ir_register].addr_mode;
 
+    /* Read operand */
+    if (dev_ptr->t_state == 0)
+    {
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 1;
+        return;
+    }
+
+    if (addr_mode == ADDR_MODE_A || addr_mode == ADDR_MODE_IMPL)
+    {
+        dev_ptr->t_state = 7;
+        return;
+    }
+
     if (addr_mode == ADDR_MODE_IMM)
     {
-        /* Read operand */
-        if (dev_ptr->t_state == 0)
-        {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
-            return;
-        }
-
         /* Value in bus_ptr->data */
         if (dev_ptr->t_state == 1)
         {
-            /* Prepare for next opcode*/
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
             dev_ptr->t_state = 7;
             return;
         }
@@ -152,16 +154,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (addr_mode == ADDR_MODE_ZPG)
     {
-        /* Read operand (address) */
-        if (dev_ptr->t_state == 0)
-        {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
-            return;
-        }
-
         /* Read value from address */
         if (dev_ptr->t_state == 1)
         {
@@ -174,10 +166,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         /* Value in bus_ptr->data */
         if (dev_ptr->t_state == 2)
         {
-            /* Prepare for next opcode*/
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
             dev_ptr->t_state = 7;
             return;
         }
@@ -185,16 +173,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (addr_mode == ADDR_MODE_ZPG_X)
     {
-        /* Read operand (address) */
-        if (dev_ptr->t_state == 0)
-        {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
-            return;
-        }
-
         if (dev_ptr->t_state == 1)
         {
             dev_ptr->abl_register = bus_ptr->data;
@@ -216,10 +194,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         /* Value in bus_ptr->data */
         if (dev_ptr->t_state == 3)
         {
-            /* Prepare for next opcode*/
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
             dev_ptr->t_state = 7;
             return;
         }
@@ -227,16 +201,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (addr_mode == ADDR_MODE_ABS)
     {
-        /* Read operand (address) */
-        if (dev_ptr->t_state == 0)
-        {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
-            return;
-        }
-
         if (dev_ptr->t_state == 1)
         {
             dev_ptr->abl_register = bus_ptr->data;
@@ -261,10 +225,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         /* Value in bus_ptr->data */
         if (dev_ptr->t_state == 3)
         {
-            /* Prepare for next opcode*/
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
             dev_ptr->t_state = 7;
             return;
         }
@@ -279,16 +239,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         else
         {
             temp = dev_ptr->regs.reg_Y;
-        }
-
-        /* Read operand (address) */
-        if (dev_ptr->t_state == 0)
-        {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
-            return;
         }
 
         if (dev_ptr->t_state == 1)
@@ -325,10 +275,6 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         /* Value in bus_ptr->data */
         if (dev_ptr->t_state == 4)
         {
-            /* Prepare for next opcode*/
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
-            bus_ptr->rw = true;
             dev_ptr->t_state = 7;
             return;
         }
@@ -343,15 +289,101 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         }
     }
 
-    if (addr_mode == ADDR_MODE_ABS)
+    if (addr_mode == ADDR_MODE_X_IND)
     {
-        /* Read operand (address) */
-        if (dev_ptr->t_state == 0)
+        if (dev_ptr->t_state == 1)
         {
-            dev_ptr->regs.reg_PC++;
-            bus_ptr->addr = dev_ptr->regs.reg_PC;
+            bus_ptr->addr = bus_ptr->data;
             bus_ptr->rw = true;
-            dev_ptr->t_state = 1;
+            dev_ptr->t_state = 2;
+            return;
+        }
+
+        if (dev_ptr->t_state == 2)
+        {
+            bus_ptr->addr = (uint8_t)(bus_ptr->addr + dev_ptr->regs.reg_X);
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 3;
+            return;
+        }
+
+        if (dev_ptr->t_state == 3)
+        {
+            dev_ptr->abl_register = bus_ptr->data;
+            bus_ptr->addr = (uint8_t)(bus_ptr->addr + 1);
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 4;
+            return;
+        }
+
+        if (dev_ptr->t_state == 4)
+        {
+            dev_ptr->abh_register = bus_ptr->data;
+            bus_ptr->addr = (dev_ptr->abh_register << 8) | dev_ptr->abl_register;
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 5;
+            return;
+        }
+
+        if (dev_ptr->t_state == 5)
+        {
+            dev_ptr->t_state = 7;
+            return;
+        }
+    }
+
+    if (addr_mode == ADDR_MODE_IND_Y)
+    {
+        if (dev_ptr->t_state == 1)
+        {
+            bus_ptr->addr = bus_ptr->data;
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 2;
+            return;
+        }
+
+        if (dev_ptr->t_state == 2)
+        {
+            dev_ptr->abl_register = bus_ptr->data;
+            bus_ptr->addr = (uint8_t)(bus_ptr->addr + 1);
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 3;
+            return;
+        }
+
+        if (dev_ptr->t_state == 3)
+        {
+            dev_ptr->abh_register = bus_ptr->data;
+            base_addr = (dev_ptr->abh_register << 8) | dev_ptr->abl_register;
+            bus_ptr->addr = base_addr + dev_ptr->regs.reg_Y;
+            bus_ptr->rw = true;
+
+            if ((bus_ptr->addr & 0xFF00) != (base_addr & 0xFF00))
+            {
+                bus_ptr->addr = ((bus_ptr->addr & 0xFF00) - 0x100) | (bus_ptr->addr & 0x00FF);
+                dev_ptr->t_state = 4;
+            }
+            else
+            {
+                dev_ptr->t_state = 5;
+            }
+
+            return;
+        }
+
+        /* Value in bus_ptr->data */
+        if (dev_ptr->t_state == 5)
+        {
+            dev_ptr->t_state = 7;
+            return;
+        }
+
+        /* Cross paged */
+        if (dev_ptr->t_state == 4)
+        {
+            bus_ptr->addr = ((bus_ptr->addr & 0xFF00) + 0x100) | (bus_ptr->addr & 0x00FF);
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 5;
             return;
         }
     }
@@ -401,8 +433,75 @@ void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
         CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_C_MASK | CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_V_MASK);
         dev_ptr->regs.reg_A = (uint8_t)(res & 0xFF);
+
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
         dev_ptr->t_state = 0;
         return;
+    }
+}
+
+void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        uint8_t mem = bus_ptr->data;
+        uint8_t old_A = dev_ptr->regs.reg_A;
+
+        uint16_t res = (uint16_t)old_A & (uint16_t)mem;
+
+        CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK);
+        dev_ptr->regs.reg_A = (uint8_t)(res & 0xFF);
+
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+        return;
+    }
+}
+
+void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        bus_ptr->rw = false;
+        dev_ptr->t_state = 8;
+        return;
+    }
+
+    if (dev_ptr->t_state == 8)
+    {
+        uint8_t mem = bus_ptr->data << 1;
+
+        bus_ptr->data = mem;
+        bus_ptr->rw = false;
+        dev_ptr->t_state = 9;
+        return;
+    }
+
+    if (dev_ptr->t_state == 9)
+    {
+        
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
     }
 }
 

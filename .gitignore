@@ -1,3 +1,5 @@
 # Hopa TDD Framework
 hopa/
 log
+*.swp
+tags
