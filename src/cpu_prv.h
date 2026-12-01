@@ -120,8 +120,7 @@ typedef struct
 {
     const char      *mnemonic;
     cpu_addr_mode_t addr_mode;
-    uint8_t         bytes;
-    uint8_t         cycles;
+    bool            is_rmw;
     cpu_op_func_t   execute;
 } cpu_instr_t;
 
@@ -155,31 +154,31 @@ void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 cpu_instr_t cpu_instr_nmos[0xFF] =
 {
-    [0x69] = {"ADC", ADDR_MODE_IMM,   2, 2, CpuOpAdc},
-    [0x65] = {"ADC", ADDR_MODE_ZPG,   2, 3, CpuOpAdc},
-    [0x75] = {"ADC", ADDR_MODE_ZPG_X, 2, 4, CpuOpAdc},
-    [0x6D] = {"ADC", ADDR_MODE_ABS,   3, 4, CpuOpAdc},
-    [0x7D] = {"ADC", ADDR_MODE_ABS_X, 3, 4, CpuOpAdc},
-    [0x79] = {"ADC", ADDR_MODE_ABS_Y, 3, 4, CpuOpAdc},
-    [0x61] = {"ADC", ADDR_MODE_X_IND, 2, 6, CpuOpAdc},
-    [0x71] = {"ADC", ADDR_MODE_IND_Y, 2, 5, CpuOpAdc},
+    [0x69] = {"ADC", ADDR_MODE_IMM,   false, CpuOpAdc},
+    [0x65] = {"ADC", ADDR_MODE_ZPG,   false, CpuOpAdc},
+    [0x75] = {"ADC", ADDR_MODE_ZPG_X, false, CpuOpAdc},
+    [0x6D] = {"ADC", ADDR_MODE_ABS,   false, CpuOpAdc},
+    [0x7D] = {"ADC", ADDR_MODE_ABS_X, false, CpuOpAdc},
+    [0x79] = {"ADC", ADDR_MODE_ABS_Y, false, CpuOpAdc},
+    [0x61] = {"ADC", ADDR_MODE_X_IND, false, CpuOpAdc},
+    [0x71] = {"ADC", ADDR_MODE_IND_Y, false, CpuOpAdc},
 
-    [0x29] = {"AND", ADDR_MODE_IMM,   2, 2, CpuOpAnd},
-    [0x25] = {"AND", ADDR_MODE_ZPG,   2, 3, CpuOpAnd},
-    [0x35] = {"AND", ADDR_MODE_ZPG_X, 2, 4, CpuOpAnd},
-    [0x2D] = {"AND", ADDR_MODE_ABS,   3, 4, CpuOpAnd},
-    [0x3D] = {"AND", ADDR_MODE_ABS_X, 3, 4, CpuOpAnd},
-    [0x39] = {"AND", ADDR_MODE_ABS_Y, 3, 4, CpuOpAnd},
-    [0x21] = {"AND", ADDR_MODE_X_IND, 2, 6, CpuOpAnd},
-    [0x31] = {"AND", ADDR_MODE_IND_Y, 2, 5, CpuOpAnd},
+    [0x29] = {"AND", ADDR_MODE_IMM,   false, CpuOpAnd},
+    [0x25] = {"AND", ADDR_MODE_ZPG,   false, CpuOpAnd},
+    [0x35] = {"AND", ADDR_MODE_ZPG_X, false, CpuOpAnd},
+    [0x2D] = {"AND", ADDR_MODE_ABS,   false, CpuOpAnd},
+    [0x3D] = {"AND", ADDR_MODE_ABS_X, false, CpuOpAnd},
+    [0x39] = {"AND", ADDR_MODE_ABS_Y, false, CpuOpAnd},
+    [0x21] = {"AND", ADDR_MODE_X_IND, false, CpuOpAnd},
+    [0x31] = {"AND", ADDR_MODE_IND_Y, false, CpuOpAnd},
 
-    [0x0A] = {"ASL", ADDR_MODE_A,     1, 2, CpuOpAsl},
-    [0x06] = {"ASL", ADDR_MODE_ZPG,   2, 5, CpuOpAsl},
-    [0x16] = {"ASL", ADDR_MODE_ZPG_X, 2, 6, CpuOpAsl},
-    [0x0E] = {"ASL", ADDR_MODE_ABS,   3, 6, CpuOpAsl},
-    [0x1E] = {"ASL", ADDR_MODE_ABS_X, 3, 7, CpuOpAsl},
+    [0x0A] = {"ASL", ADDR_MODE_A,     true,  CpuOpAsl},
+    [0x06] = {"ASL", ADDR_MODE_ZPG,   true,  CpuOpAsl},
+    [0x16] = {"ASL", ADDR_MODE_ZPG_X, true,  CpuOpAsl},
+    [0x0E] = {"ASL", ADDR_MODE_ABS,   true,  CpuOpAsl},
+    [0x1E] = {"ASL", ADDR_MODE_ABS_X, true,  CpuOpAsl},
 
-    [0x00] = {"BRK", ADDR_MODE_IMPL,  1, 7,CpuOpBrk}
+    [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };
 
 #endif /* _CPU_PRV_H */

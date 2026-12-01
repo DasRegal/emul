@@ -123,8 +123,10 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     cpu_addr_mode_t addr_mode;
     uint16_t        base_addr;
     uint8_t         temp;
+    bool            is_rmw;
 
     addr_mode = cpu_instr_nmos[dev_ptr->ir_register].addr_mode;
+    is_rmw    = cpu_instr_nmos[dev_ptr->ir_register].is_rmw;
 
     /* Read operand */
     if (dev_ptr->t_state == 0)
@@ -259,6 +261,12 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
             bus_ptr->addr = base_addr + temp;
             bus_ptr->rw = true;
 
+            if (is_rmw)
+            {
+                dev_ptr->t_state = 3;
+                return;
+            }
+
             if ((bus_ptr->addr & 0xFF00) != (base_addr & 0xFF00))
             {
                 bus_ptr->addr = ((bus_ptr->addr & 0xFF00) - 0x100) | (bus_ptr->addr & 0x00FF);
@@ -282,7 +290,11 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         /* Cross paged */
         if (dev_ptr->t_state == 3)
         {
-            bus_ptr->addr = ((bus_ptr->addr & 0xFF00) + 0x100) | (bus_ptr->addr & 0x00FF);
+            if (is_rmw == false)
+            {
+                bus_ptr->addr = ((bus_ptr->addr & 0xFF00) + 0x100) | (bus_ptr->addr & 0x00FF);
+            }
+            
             bus_ptr->rw = true;
             dev_ptr->t_state = 4;
             return;
@@ -499,7 +511,8 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 9)
     {
-        
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
         bus_ptr->rw = true;
         dev_ptr->t_state = 0;
     }
