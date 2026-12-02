@@ -110,6 +110,7 @@ typedef struct
     uint8_t         t_state;
     uint8_t         abh_register;   /* Address bus high register (ABH) */
     uint8_t         abl_register;   /* Address bus low register (ABL) */
+    uint8_t         dl_register;    /* Input Data Latch (DL) */
     bool            rw;
     bool            is_reset;
 } cpu_dev_t;
@@ -152,7 +153,7 @@ void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
  * }
  */
 
-cpu_instr_t cpu_instr_nmos[0xFF] =
+const cpu_instr_t cpu_instr_nmos[256] =
 {
     [0x69] = {"ADC", ADDR_MODE_IMM,   false, CpuOpAdc},
     [0x65] = {"ADC", ADDR_MODE_ZPG,   false, CpuOpAdc},
@@ -172,7 +173,7 @@ cpu_instr_t cpu_instr_nmos[0xFF] =
     [0x21] = {"AND", ADDR_MODE_X_IND, false, CpuOpAnd},
     [0x31] = {"AND", ADDR_MODE_IND_Y, false, CpuOpAnd},
 
-    [0x0A] = {"ASL", ADDR_MODE_A,     true,  CpuOpAsl},
+    [0x0A] = {"ASL", ADDR_MODE_A,     false, CpuOpAsl},
     [0x06] = {"ASL", ADDR_MODE_ZPG,   true,  CpuOpAsl},
     [0x16] = {"ASL", ADDR_MODE_ZPG_X, true,  CpuOpAsl},
     [0x0E] = {"ASL", ADDR_MODE_ABS,   true,  CpuOpAsl},

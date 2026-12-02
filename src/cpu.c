@@ -258,25 +258,18 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         {
             dev_ptr->abh_register = bus_ptr->data;
             base_addr = (dev_ptr->abh_register << 8) | dev_ptr->abl_register;
-            bus_ptr->addr = base_addr + temp;
-            bus_ptr->rw = true;
+            uint16_t eff_addr  = base_addr + temp;
 
-            if (is_rmw)
-            {
-                dev_ptr->t_state = 3;
-                return;
-            }
+            /* Эффективный адрес нужен в такте 3 */
+            dev_ptr->abl_register = eff_addr & 0x00FF;
+            dev_ptr->abh_register = eff_addr >> 8;
 
-            if ((bus_ptr->addr & 0xFF00) != (base_addr & 0xFF00))
-            {
-                bus_ptr->addr = ((bus_ptr->addr & 0xFF00) - 0x100) | (bus_ptr->addr & 0x00FF);
-                dev_ptr->t_state = 3;
-            }
-            else
-            {
-                dev_ptr->t_state = 4;
-            }
+            /* Сначала всегда нескорректированный адрес: старая страница + новый младший байт */
+            bus_ptr->addr = (base_addr & 0xFF00) | (eff_addr & 0x00FF);
+            bus_ptr->rw   = true;
 
+            bool page_crossed = (eff_addr & 0xFF00) != (base_addr & 0xFF00);
+            dev_ptr->t_state  = (page_crossed || is_rmw) ? 3 : 4;
             return;
         }
 
@@ -287,14 +280,9 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
             return;
         }
 
-        /* Cross paged */
         if (dev_ptr->t_state == 3)
         {
-            if (is_rmw == false)
-            {
-                bus_ptr->addr = ((bus_ptr->addr & 0xFF00) + 0x100) | (bus_ptr->addr & 0x00FF);
-            }
-            
+            bus_ptr->addr = (dev_ptr->abh_register << 8) | dev_ptr->abl_register;
             bus_ptr->rw = true;
             dev_ptr->t_state = 4;
             return;
@@ -484,6 +472,10 @@ void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
 void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
+    cpu_addr_mode_t addr_mode;
+    uint8_t         mem;
+    uint16_t        res;
+
     if (dev_ptr == NULL || bus_ptr == NULL )
     {
         LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
@@ -494,6 +486,23 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 7)
     {
+        addr_mode = cpu_instr_nmos[dev_ptr->ir_register].addr_mode;
+
+        if (addr_mode == ADDR_MODE_A)
+        {
+            res = (uint16_t)(dev_ptr->regs.reg_A << 1);
+            mem = (uint8_t)(res & 0xFF);
+            CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_C_MASK);
+            dev_ptr->regs.reg_A = mem;
+
+            bus_ptr->addr = dev_ptr->regs.reg_PC;
+            dev_ptr->t_state = 0;
+            bus_ptr->rw = true;
+            return;
+        }
+
+        dev_ptr->dl_register = bus_ptr->data;
+        bus_ptr->data = dev_ptr->dl_register;
         bus_ptr->rw = false;
         dev_ptr->t_state = 8;
         return;
@@ -501,7 +510,10 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 8)
     {
-        uint8_t mem = bus_ptr->data << 1;
+        res = (uint16_t)(dev_ptr->dl_register << 1);
+        mem = (uint8_t)(res & 0xFF);
+
+        CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_C_MASK);
 
         bus_ptr->data = mem;
         bus_ptr->rw = false;
