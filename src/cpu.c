@@ -144,6 +144,15 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         return;
     }
 
+    if (addr_mode == ADDR_MODE_REL)
+    {
+        if (dev_ptr->t_state == 1)
+        {
+            dev_ptr->t_state = 7;
+            return;
+        }
+    }
+
     if (addr_mode == ADDR_MODE_IMM)
     {
         /* Value in bus_ptr->data */
@@ -525,6 +534,56 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     {
         dev_ptr->regs.reg_PC++;
         bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+    }
+}
+
+void CpuOpBcc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        dev_ptr->dl_register = bus_ptr->data;
+        dev_ptr->regs.reg_PC++;
+        if (CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P))
+        {
+            
+            bus_ptr->addr = dev_ptr->regs.reg_PC;
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 0;
+            return;
+        }
+
+        
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 8;
+        return;
+    }
+
+    if (dev_ptr->t_state == 8)
+    {
+        
+        dev_ptr->regs.reg_PC += (int8_t)dev_ptr->dl_register;
+printf("reg_PC=0x%x\n", dev_ptr->regs.reg_PC);
+
+
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 9;
+    }
+
+    if (dev_ptr->t_state == 9)
+    {
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+
         bus_ptr->rw = true;
         dev_ptr->t_state = 0;
     }
