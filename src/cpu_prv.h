@@ -132,6 +132,7 @@ void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 /*
@@ -191,6 +192,9 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x10] = {"BPL", ADDR_MODE_REL,   false, CpuOpBcx},
     [0x50] = {"BVC", ADDR_MODE_REL,   false, CpuOpBcx},
     [0x70] = {"BVS", ADDR_MODE_REL,   false, CpuOpBcx},
+
+    [0x24] = {"BIT", ADDR_MODE_ZPG,   false, CpuOpBit},
+    [0x2C] = {"BIT", ADDR_MODE_ABS,   false, CpuOpBit},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };

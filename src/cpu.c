@@ -639,6 +639,36 @@ void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     }
 }
 
+void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    cpu_addr_mode_t addr_mode;
+    uint8_t         mem;
+    uint16_t        res;
+
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+            res = (uint16_t)(dev_ptr->regs.reg_A & bus_ptr->data);
+            mem = bus_ptr->data;
+
+            CpuCheckAndChangeStatusReg(dev_ptr, res, 0, CPU_FLAG_Z_MASK | CPU_FLAG_V_MASK | CPU_FLAG_N_MASK);
+
+            dev_ptr->regs.reg_PC++;
+            bus_ptr->addr = dev_ptr->regs.reg_PC;
+            bus_ptr->rw = true;
+            dev_ptr->t_state = 0;
+            return;
+
+    }
+}
+
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
     if (dev_ptr == NULL || bus_ptr == NULL )
