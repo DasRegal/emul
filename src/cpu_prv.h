@@ -128,7 +128,7 @@ typedef struct
 void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
-void CpuOpBcc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 /*
@@ -180,7 +180,8 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x0E] = {"ASL", ADDR_MODE_ABS,   true,  CpuOpAsl},
     [0x1E] = {"ASL", ADDR_MODE_ABS_X, true,  CpuOpAsl},
 
-    [0x90] = {"BCC", ADDR_MODE_REL,   false, CpuOpBcc},
+    [0x90] = {"BCC", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0xB0] = {"BCS", ADDR_MODE_REL,   false, CpuOpBcx},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };

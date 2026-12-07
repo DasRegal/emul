@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "cpu.h"
 #include "cpu_prv.h"
@@ -539,8 +540,12 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     }
 }
 
-void CpuOpBcc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
+    uint16_t base_addr;
+    uint16_t eff_addr;
+    bool     condition = false;
+
     if (dev_ptr == NULL || bus_ptr == NULL )
     {
         LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
@@ -553,15 +558,23 @@ void CpuOpBcc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     {
         dev_ptr->dl_register = bus_ptr->data;
         dev_ptr->regs.reg_PC++;
-        if (CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P))
+
+        if (strncmp("BCC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
         {
-            
+            condition = CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("BCS", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = !(CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P));
+        }
+
+        if (condition)
+        {
             bus_ptr->addr = dev_ptr->regs.reg_PC;
             bus_ptr->rw = true;
             dev_ptr->t_state = 0;
             return;
         }
-
         
         bus_ptr->addr = dev_ptr->regs.reg_PC;
         bus_ptr->rw = true;
@@ -571,13 +584,25 @@ void CpuOpBcc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 8)
     {
-        
-        dev_ptr->regs.reg_PC += (int8_t)dev_ptr->dl_register;
-printf("reg_PC=0x%x\n", dev_ptr->regs.reg_PC);
+        base_addr = dev_ptr->regs.reg_PC;
+        eff_addr = dev_ptr->regs.reg_PC + (int8_t)dev_ptr->dl_register;
+        dev_ptr->regs.reg_PC = eff_addr;
 
+        if ((eff_addr & 0xFF00) != (base_addr & 0xFF00))
+        {
+            /* Dummy read: старый PCH + новый PCL, PCH исправится в следующем такте */
+            bus_ptr->addr = (base_addr & 0xFF00) | (eff_addr & 0x00FF);
+            dev_ptr->t_state = 9;
+        }
+        else
+        {
+            /* Та же страница: сразу выборка опкода по адресу перехода */
+            bus_ptr->addr = eff_addr;
+            dev_ptr->t_state = 0;
+        }
 
         bus_ptr->rw = true;
-        dev_ptr->t_state = 9;
+        return;
     }
 
     if (dev_ptr->t_state == 9)
@@ -586,6 +611,7 @@ printf("reg_PC=0x%x\n", dev_ptr->regs.reg_PC);
 
         bus_ptr->rw = true;
         dev_ptr->t_state = 0;
+        return;
     }
 }
 

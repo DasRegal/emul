@@ -49,9 +49,10 @@ source("src/cpu.c")
             context("not taken: C = 1 (2 cycles)")
             {
                 /* cycle[N] is the bus in cycle N, numbered as in 6502 datasheets */
-                test_bus_cycle_t cycle[4];
+                test_bus_cycle_t cycle[5];
 
-                TestRunBcc(0x8000, 0x10, true, cycle, 2);
+                /* One cycle more than the instruction: the CPU must already run the next one */
+                TestRunBcc(0x8000, 0x10, true, cycle, 3);
 
                 it("must fetch the opcode in cycle 1")
                 {
@@ -72,9 +73,10 @@ source("src/cpu.c")
                     cycle[3].rw   to_eq(true);
                 }
 
-                it("must leave PC at the next instruction")
+                it("must start the next instruction in cycle 4, not the branch")
                 {
-                    cpu_dev_ptr->regs.reg_PC to_eq(0x8002);
+                    /* Memory is cleared, so $8002 holds BRK: its cycle 2 reads $8003 */
+                    0x8003 to_eq(cycle[4].addr);
                 }
             }
 
@@ -166,7 +168,7 @@ source("src/cpu.c")
 
                 it("must dummy-read $8012 (PCH not fixed yet) in cycle 4")
                 {
-                    0x8012 to_eq(cycle[3].addr);
+                    0x8012 to_eq(cycle[4].addr);
                     cycle[4].rw   to_eq(true);
                 }
 
