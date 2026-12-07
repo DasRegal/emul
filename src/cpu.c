@@ -567,6 +567,30 @@ void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         {
             condition = !(CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P));
         }
+        else if (strncmp("BEQ", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = !(CPU_IS_SET_FLAG_Z(dev_ptr->regs.reg_P));
+        }
+        else if (strncmp("BNE", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = (CPU_IS_SET_FLAG_Z(dev_ptr->regs.reg_P));
+        }
+        else if (strncmp("BMI", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = !(CPU_IS_SET_FLAG_N(dev_ptr->regs.reg_P));
+        }
+        else if (strncmp("BPL", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = (CPU_IS_SET_FLAG_N(dev_ptr->regs.reg_P));
+        }
+        else if (strncmp("BVC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = (CPU_IS_SET_FLAG_V(dev_ptr->regs.reg_P));
+        }
+        else if (strncmp("BVS", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            condition = !(CPU_IS_SET_FLAG_V(dev_ptr->regs.reg_P));
+        }
 
         if (condition)
         {

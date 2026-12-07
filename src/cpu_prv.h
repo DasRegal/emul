@@ -11,6 +11,9 @@
 #define CPU_FLAG_N_MASK         0b10000000
 
 #define CPU_IS_SET_FLAG_C(_fl)  ( ((_fl) & CPU_FLAG_C_MASK) == 0 ? false : true )
+#define CPU_IS_SET_FLAG_Z(_fl)  ( ((_fl) & CPU_FLAG_Z_MASK) == 0 ? false : true )
+#define CPU_IS_SET_FLAG_N(_fl)  ( ((_fl) & CPU_FLAG_N_MASK) == 0 ? false : true )
+#define CPU_IS_SET_FLAG_V(_fl)  ( ((_fl) & CPU_FLAG_V_MASK) == 0 ? false : true )
 
 /*
  *  Pin out
@@ -182,6 +185,12 @@ const cpu_instr_t cpu_instr_nmos[256] =
 
     [0x90] = {"BCC", ADDR_MODE_REL,   false, CpuOpBcx},
     [0xB0] = {"BCS", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0xF0] = {"BEQ", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0x30] = {"BMI", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0xD0] = {"BNE", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0x10] = {"BPL", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0x50] = {"BVC", ADDR_MODE_REL,   false, CpuOpBcx},
+    [0x70] = {"BVS", ADDR_MODE_REL,   false, CpuOpBcx},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };
