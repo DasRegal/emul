@@ -642,8 +642,7 @@ void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
     cpu_addr_mode_t addr_mode;
-    uint8_t         mem;
-    uint16_t        res;
+    uint8_t        res;
 
     if (dev_ptr == NULL || bus_ptr == NULL )
     {
@@ -655,10 +654,29 @@ void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 7)
     {
-            res = (uint16_t)(dev_ptr->regs.reg_A & bus_ptr->data);
-            mem = bus_ptr->data;
+            res = (dev_ptr->regs.reg_A & bus_ptr->data);
 
-            CpuCheckAndChangeStatusReg(dev_ptr, res, 0, CPU_FLAG_Z_MASK | CPU_FLAG_V_MASK | CPU_FLAG_N_MASK);
+            /* Z — по результату A & M */
+            CpuCheckAndChangeStatusReg(dev_ptr, (uint16_t)res, 0, CPU_FLAG_Z_MASK);
+
+            /* N и V — напрямую из битов 7 и 6 значения в памяти, а не из A & M */
+            if (bus_ptr->data & 0x80)
+            {
+                CPU_SET_FLAG_N(dev_ptr->regs.reg_P);
+            }
+            else
+            {
+                CPU_CLR_FLAG_N(dev_ptr->regs.reg_P);
+            }
+
+            if (bus_ptr->data & 0x40)
+            {
+                CPU_SET_FLAG_V(dev_ptr->regs.reg_P);
+            }
+            else
+            {
+                CPU_CLR_FLAG_V(dev_ptr->regs.reg_P);
+            }
 
             dev_ptr->regs.reg_PC++;
             bus_ptr->addr = dev_ptr->regs.reg_PC;

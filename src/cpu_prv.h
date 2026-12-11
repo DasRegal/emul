@@ -15,6 +15,12 @@
 #define CPU_IS_SET_FLAG_N(_fl)  ( ((_fl) & CPU_FLAG_N_MASK) == 0 ? false : true )
 #define CPU_IS_SET_FLAG_V(_fl)  ( ((_fl) & CPU_FLAG_V_MASK) == 0 ? false : true )
 
+#define CPU_SET_FLAG_V(_fl)     ( _fl = _fl | CPU_FLAG_V_MASK )
+#define CPU_CLR_FLAG_V(_fl)     ( _fl = _fl & ~(CPU_FLAG_V_MASK) )
+
+#define CPU_SET_FLAG_N(_fl)     ( _fl = _fl | CPU_FLAG_N_MASK )
+#define CPU_CLR_FLAG_N(_fl)     ( _fl = _fl & ~(CPU_FLAG_N_MASK) )
+
 /*
  *  Pin out
  *         .--\/--.
