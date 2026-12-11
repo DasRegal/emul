@@ -21,8 +21,13 @@
 #define CPU_SET_FLAG_N(_fl)     ( _fl = _fl | CPU_FLAG_N_MASK )
 #define CPU_CLR_FLAG_N(_fl)     ( _fl = _fl & ~(CPU_FLAG_N_MASK) )
 
+#define CPU_SET_FLAG_C(_fl)     ( _fl = _fl | CPU_FLAG_C_MASK )
 #define CPU_CLR_FLAG_C(_fl)     ( _fl = _fl & ~(CPU_FLAG_C_MASK) )
+
+#define CPU_SET_FLAG_I(_fl)     ( _fl = _fl | CPU_FLAG_I_MASK )
 #define CPU_CLR_FLAG_I(_fl)     ( _fl = _fl & ~(CPU_FLAG_I_MASK) )
+
+#define CPU_SET_FLAG_D(_fl)     ( _fl = _fl | CPU_FLAG_D_MASK )
 #define CPU_CLR_FLAG_D(_fl)     ( _fl = _fl & ~(CPU_FLAG_D_MASK) )
 
 
@@ -213,6 +218,9 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0xD8] = {"CLD", ADDR_MODE_IMPL,  false, CpuOpClx},
     [0x58] = {"CLI", ADDR_MODE_IMPL,  false, CpuOpClx},
     [0xB8] = {"CLV", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0x38] = {"SEC", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0xF8] = {"SED", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0x78] = {"SEI", ADDR_MODE_IMPL,  false, CpuOpClx},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };

@@ -718,7 +718,20 @@ void CpuOpClx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
         {
             CPU_CLR_FLAG_V(dev_ptr->regs.reg_P);
         }
+        else if (strncmp("SEC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_SET_FLAG_C(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("SED", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_SET_FLAG_D(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("SEI", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_SET_FLAG_I(dev_ptr->regs.reg_P);
+        }
 
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
         bus_ptr->rw = true;
         dev_ptr->t_state = 0;
         return;

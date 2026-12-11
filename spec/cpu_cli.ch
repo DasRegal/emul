@@ -50,10 +50,13 @@ source("src/cpu.c")
             context("bus")
             {
                 /* cycle[N] is the bus in cycle N, numbered as in 6502 datasheets */
-                test_bus_cycle_t cycle[6];
+                test_bus_cycle_t cycle[7];
 
-                /* Two cycles more than the instruction: the next one must already be running */
-                TestRunCli(true, cycle, 4);
+                /* CLI twice in a row: the second one must start right after the first */
+                TestLoadCli();
+                test_mem[rom_addr + 1] = cli_opcode;
+                TestStartCpu(true);
+                TestCpuRunInstruction(cycle, 2 + 2 + 1);
 
                 it("must fetch the opcode in cycle 1")
                 {
@@ -73,10 +76,14 @@ source("src/cpu.c")
                     true         to_eq(cycle[3].rw);
                 }
 
-                it("must start the next instruction in cycle 4")
+                it("must run the second instruction from $8001: fetch $8002 in cycle 5")
                 {
-                    /* Memory is cleared, so $8001 holds BRK: its cycle 2 reads $8002 */
-                    rom_addr + 2 to_eq(cycle[4].addr);
+                    /*
+                     * Correct:            cycle 4 - dummy read $8002, cycle 5 - fetch $8002
+                     * 3 cycles + PC skip: cycle 4 - fetch $8002,      cycle 5 - read $8003
+                     * Cycle 4 is $8002 in both cases, so only cycle 5 tells them apart.
+                     */
+                    rom_addr + 2 to_eq(cycle[5].addr);
                 }
 
                 it("must never write to the bus during CLI")

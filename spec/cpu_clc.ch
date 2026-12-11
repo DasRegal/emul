@@ -48,10 +48,13 @@ source("src/cpu.c")
             context("bus")
             {
                 /* cycle[N] is the bus in cycle N, numbered as in 6502 datasheets */
-                test_bus_cycle_t cycle[5];
+                test_bus_cycle_t cycle[7];
 
-                /* One cycle more than the instruction: the CPU must already fetch the next one */
-                TestRunClc(true, cycle, 3);
+                /* CLC twice in a row: the second one must start right after the first */
+                TestLoadClc();
+                test_mem[rom_addr + 1] = clc_opcode;
+                TestStartCpu(true);
+                TestCpuRunInstruction(cycle, 2 + 2 + 1);
 
                 it("must fetch the opcode in cycle 1")
                 {
@@ -71,7 +74,17 @@ source("src/cpu.c")
                     true         to_eq(cycle[3].rw);
                 }
 
-                it("must never write to the bus")
+                it("must run the second instruction from $8001: fetch $8002 in cycle 5")
+                {
+                    /*
+                     * Correct:            cycle 4 - dummy read $8002, cycle 5 - fetch $8002
+                     * 3 cycles + PC skip: cycle 4 - fetch $8002,      cycle 5 - read $8003
+                     * Cycle 4 is $8002 in both cases, so only cycle 5 tells them apart.
+                     */
+                    rom_addr + 2 to_eq(cycle[5].addr);
+                }
+
+                it("must never write to the bus during CLC")
                 {
                     true to_eq(cycle[1].rw);
                     true to_eq(cycle[2].rw);
