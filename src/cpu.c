@@ -141,8 +141,11 @@ static void CpuGetValByAddrMode(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (addr_mode == ADDR_MODE_A || addr_mode == ADDR_MODE_IMPL)
     {
-        dev_ptr->t_state = 7;
-        return;
+        if (dev_ptr->t_state == 1)
+        {
+            dev_ptr->t_state = 7;
+            return;
+        }
     }
 
     if (addr_mode == ADDR_MODE_REL)
@@ -684,6 +687,41 @@ void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
             dev_ptr->t_state = 0;
             return;
 
+    }
+}
+
+void CpuOpClx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        if (strncmp("CLC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_CLR_FLAG_C(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("CLD", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_CLR_FLAG_D(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("CLI", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_CLR_FLAG_I(dev_ptr->regs.reg_P);
+        }
+        else if (strncmp("CLV", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            CPU_CLR_FLAG_V(dev_ptr->regs.reg_P);
+        }
+
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+        return;
     }
 }
 

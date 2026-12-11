@@ -1,0 +1,170 @@
+source("src/cpu.c")
+{
+    #include "../src/cpu_prv.h"
+    #include "../src/cpu.h"
+    #include "cpu_bus_helper.ch"
+    {
+        const uint16_t rom_addr    = 0x8000;
+        const uint8_t  cli_opcode  = 0x58;
+        cpu_dev_t     *cpu_dev_ptr = TestCpuDev();
+
+        /*
+         * CLI impl ($58): I = 0 (enables IRQ). Nothing else changes.
+         *
+         * 1 byte, 2 cycles:
+         *   cycle 1 - opcode fetch
+         *   cycle 2 - dummy read of the next byte (PC + 1), PC is not incremented past it
+         *   cycle 3 - opcode fetch of the next instruction at PC + 1
+         *
+         * Flags N, V, D, Z, C and registers A, X, Y, S stay as they were.
+         *
+         * Reset sets I, so "I was set" is also the state right after power-up.
+         */
+        const uint8_t other_flags = CPU_FLAG_N_MASK | CPU_FLAG_V_MASK | CPU_FLAG_D_MASK |
+                                    CPU_FLAG_Z_MASK | CPU_FLAG_C_MASK;
+
+        /* Clears memory and places CLI at rom_addr. */
+        void TestLoadCli(void)
+        {
+            TestMemoryClear();
+            test_mem[rom_addr] = cli_opcode;
+        }
+
+        /* Boots into rom_addr with I = `irq_disable`. */
+        void TestStartCpu(bool irq_disable)
+        {
+            TestCpuBootAt(rom_addr);
+            TestSetFlag(CPU_FLAG_I_MASK, irq_disable);
+        }
+
+        /* Runs CLI with I = `irq_disable`. `trace` may be NULL. */
+        void TestRunCli(bool irq_disable, test_bus_cycle_t *trace, int cycles)
+        {
+            TestLoadCli();
+            TestStartCpu(irq_disable);
+            TestCpuRunInstruction(trace, cycles);
+        }
+
+        describe("CLI impl ($58)")
+        {
+            context("bus")
+            {
+                /* cycle[N] is the bus in cycle N, numbered as in 6502 datasheets */
+                test_bus_cycle_t cycle[6];
+
+                /* Two cycles more than the instruction: the next one must already be running */
+                TestRunCli(true, cycle, 4);
+
+                it("must fetch the opcode in cycle 1")
+                {
+                    rom_addr   to_eq(cycle[1].addr);
+                    cli_opcode to_eq(cycle[1].data);
+                }
+
+                it("must dummy-read the next byte in cycle 2")
+                {
+                    rom_addr + 1 to_eq(cycle[2].addr);
+                    true         to_eq(cycle[2].rw);
+                }
+
+                it("must fetch the next opcode in cycle 3 (1 byte, 2 cycles)")
+                {
+                    rom_addr + 1 to_eq(cycle[3].addr);
+                    true         to_eq(cycle[3].rw);
+                }
+
+                it("must start the next instruction in cycle 4")
+                {
+                    /* Memory is cleared, so $8001 holds BRK: its cycle 2 reads $8002 */
+                    rom_addr + 2 to_eq(cycle[4].addr);
+                }
+
+                it("must never write to the bus during CLI")
+                {
+                    true to_eq(cycle[1].rw);
+                    true to_eq(cycle[2].rw);
+                    true to_eq(cycle[3].rw);
+                }
+            }
+
+            context("PC")
+            {
+                TestRunCli(true, NULL, 2);
+
+                it("must point PC at the next instruction")
+                {
+                    rom_addr + 1 to_eq(cpu_dev_ptr->regs.reg_PC);
+                }
+            }
+
+            context("I flag")
+            {
+                it("must clear I when it was set")
+                {
+                    TestRunCli(true, NULL, 2);
+                    false to_eq(TestIsFlagSet(CPU_FLAG_I_MASK));
+                }
+
+                it("must leave I cleared when it was already 0")
+                {
+                    TestRunCli(false, NULL, 2);
+                    false to_eq(TestIsFlagSet(CPU_FLAG_I_MASK));
+                }
+            }
+
+            context("flags CLI must not touch")
+            {
+                it("must keep N, V, D, Z, C set")
+                {
+                    TestLoadCli();
+                    TestStartCpu(true);
+                    TestSetFlag(other_flags, true);
+                    TestCpuRunInstruction(NULL, 2);
+
+                    other_flags to_eq((cpu_dev_ptr->regs.reg_P & other_flags));
+                }
+
+                it("must keep N, V, D, Z, C cleared")
+                {
+                    TestLoadCli();
+                    TestStartCpu(true);
+                    TestSetFlag(other_flags, false);
+                    TestCpuRunInstruction(NULL, 2);
+
+                    0 to_eq((cpu_dev_ptr->regs.reg_P & other_flags));
+                }
+            }
+
+            context("registers CLI must not touch")
+            {
+                TestLoadCli();
+                TestStartCpu(true);
+                cpu_dev_ptr->regs.reg_A = 0x11;
+                cpu_dev_ptr->regs.reg_X = 0x22;
+                cpu_dev_ptr->regs.reg_Y = 0x33;
+                cpu_dev_ptr->regs.reg_S = 0x44;
+                TestCpuRunInstruction(NULL, 2);
+
+                it("must not change A")
+                {
+                    0x11 to_eq(cpu_dev_ptr->regs.reg_A);
+                }
+
+                it("must not change X")
+                {
+                    0x22 to_eq(cpu_dev_ptr->regs.reg_X);
+                }
+
+                it("must not change Y")
+                {
+                    0x33 to_eq(cpu_dev_ptr->regs.reg_Y);
+                }
+
+                it("must not change S")
+                {
+                    0x44 to_eq(cpu_dev_ptr->regs.reg_S);
+                }
+            }
+        }
+    }
+}

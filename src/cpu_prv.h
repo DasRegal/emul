@@ -21,6 +21,12 @@
 #define CPU_SET_FLAG_N(_fl)     ( _fl = _fl | CPU_FLAG_N_MASK )
 #define CPU_CLR_FLAG_N(_fl)     ( _fl = _fl & ~(CPU_FLAG_N_MASK) )
 
+#define CPU_CLR_FLAG_C(_fl)     ( _fl = _fl & ~(CPU_FLAG_C_MASK) )
+#define CPU_CLR_FLAG_I(_fl)     ( _fl = _fl & ~(CPU_FLAG_I_MASK) )
+#define CPU_CLR_FLAG_D(_fl)     ( _fl = _fl & ~(CPU_FLAG_D_MASK) )
+
+
+
 /*
  *  Pin out
  *         .--\/--.
@@ -140,6 +146,7 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpClx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 /*
  * cpu_instr_t cpu_instr_wcd_65c02[0xFF] =
@@ -201,6 +208,11 @@ const cpu_instr_t cpu_instr_nmos[256] =
 
     [0x24] = {"BIT", ADDR_MODE_ZPG,   false, CpuOpBit},
     [0x2C] = {"BIT", ADDR_MODE_ABS,   false, CpuOpBit},
+
+    [0x18] = {"CLC", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0xD8] = {"CLD", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0x58] = {"CLI", ADDR_MODE_IMPL,  false, CpuOpClx},
+    [0xB8] = {"CLV", ADDR_MODE_IMPL,  false, CpuOpClx},
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };
