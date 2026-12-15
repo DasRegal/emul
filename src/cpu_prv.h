@@ -190,6 +190,15 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x61] = {"ADC", ADDR_MODE_X_IND, false, CpuOpAdc},
     [0x71] = {"ADC", ADDR_MODE_IND_Y, false, CpuOpAdc},
 
+    [0xE9] = {"SBC", ADDR_MODE_IMM,   false, CpuOpAdc},
+    [0xE5] = {"SBC", ADDR_MODE_ZPG,   false, CpuOpAdc},
+    [0xF5] = {"SBC", ADDR_MODE_ZPG_X, false, CpuOpAdc},
+    [0xED] = {"SBC", ADDR_MODE_ABS,   false, CpuOpAdc},
+    [0xFD] = {"SBC", ADDR_MODE_ABS_X, false, CpuOpAdc},
+    [0xF9] = {"SBC", ADDR_MODE_ABS_Y, false, CpuOpAdc},
+    [0xE1] = {"SBC", ADDR_MODE_X_IND, false, CpuOpAdc},
+    [0xF1] = {"SBC", ADDR_MODE_IND_Y, false, CpuOpAdc},
+
     [0x29] = {"AND", ADDR_MODE_IMM,   false, CpuOpAnd},
     [0x25] = {"AND", ADDR_MODE_ZPG,   false, CpuOpAnd},
     [0x35] = {"AND", ADDR_MODE_ZPG_X, false, CpuOpAnd},
@@ -198,6 +207,24 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x39] = {"AND", ADDR_MODE_ABS_Y, false, CpuOpAnd},
     [0x21] = {"AND", ADDR_MODE_X_IND, false, CpuOpAnd},
     [0x31] = {"AND", ADDR_MODE_IND_Y, false, CpuOpAnd},
+
+    [0x49] = {"EOR", ADDR_MODE_IMM,   false, CpuOpAnd},
+    [0x45] = {"EOR", ADDR_MODE_ZPG,   false, CpuOpAnd},
+    [0x55] = {"EOR", ADDR_MODE_ZPG_X, false, CpuOpAnd},
+    [0x4D] = {"EOR", ADDR_MODE_ABS,   false, CpuOpAnd},
+    [0x5D] = {"EOR", ADDR_MODE_ABS_X, false, CpuOpAnd},
+    [0x59] = {"EOR", ADDR_MODE_ABS_Y, false, CpuOpAnd},
+    [0x41] = {"EOR", ADDR_MODE_X_IND, false, CpuOpAnd},
+    [0x51] = {"EOR", ADDR_MODE_IND_Y, false, CpuOpAnd},
+
+    [0x09] = {"ORA", ADDR_MODE_IMM,   false, CpuOpAnd},
+    [0x05] = {"ORA", ADDR_MODE_ZPG,   false, CpuOpAnd},
+    [0x15] = {"ORA", ADDR_MODE_ZPG_X, false, CpuOpAnd},
+    [0x0D] = {"ORA", ADDR_MODE_ABS,   false, CpuOpAnd},
+    [0x1D] = {"ORA", ADDR_MODE_ABS_X, false, CpuOpAnd},
+    [0x19] = {"ORA", ADDR_MODE_ABS_Y, false, CpuOpAnd},
+    [0x01] = {"ORA", ADDR_MODE_X_IND, false, CpuOpAnd},
+    [0x11] = {"ORA", ADDR_MODE_IND_Y, false, CpuOpAnd},
 
     [0x0A] = {"ASL", ADDR_MODE_A,     false, CpuOpAsl},
     [0x06] = {"ASL", ADDR_MODE_ZPG,   true,  CpuOpAsl},
@@ -246,6 +273,11 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0xD6] = {"DEC", ADDR_MODE_ZPG_X, true,  CpuOpDec},
     [0xCE] = {"DEC", ADDR_MODE_ABS,   true,  CpuOpDec},
     [0xDE] = {"DEC", ADDR_MODE_ABS_X, true,  CpuOpDec},
+
+    [0xE6] = {"INC", ADDR_MODE_ZPG,   true,  CpuOpDec},
+    [0xF6] = {"INC", ADDR_MODE_ZPG_X, true,  CpuOpDec},
+    [0xEE] = {"INC", ADDR_MODE_ABS,   true,  CpuOpDec},
+    [0xFE] = {"INC", ADDR_MODE_ABS_X, true,  CpuOpDec},
 
     [0xCA] = {"DEX", ADDR_MODE_IMPL,  false, CpuOpDex},
     [0x88] = {"DEY", ADDR_MODE_IMPL,  false, CpuOpDex},

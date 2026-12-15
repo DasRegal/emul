@@ -438,9 +438,18 @@ void CpuOpAdc(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 7)
     {
-        uint8_t mem = bus_ptr->data;
+        uint8_t mem = 0;
         uint8_t old_A = dev_ptr->regs.reg_A;
         uint8_t carry = CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P) ? 1 : 0;
+
+        if (strncmp("ADC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            mem = bus_ptr->data;
+        }
+        else if (strncmp("SBC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            mem = (uint8_t)~bus_ptr->data;
+        }
 
         uint16_t res = (uint16_t)old_A + (uint16_t)mem + (uint16_t)carry;
 
@@ -469,8 +478,20 @@ void CpuOpAnd(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     {
         uint8_t mem = bus_ptr->data;
         uint8_t old_A = dev_ptr->regs.reg_A;
+        uint16_t res;
 
-        uint16_t res = (uint16_t)old_A & (uint16_t)mem;
+        if (strncmp("AND", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)old_A & (uint16_t)mem;
+        }
+        else if (strncmp("EOR", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)old_A ^ (uint16_t)mem;
+        }
+        else if (strncmp("ORA", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)old_A | (uint16_t)mem;
+        }
 
         CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK);
         dev_ptr->regs.reg_A = (uint8_t)(res & 0xFF);
@@ -850,9 +871,16 @@ void CpuOpDec(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     if (dev_ptr->t_state == 8)
     {
         uint8_t mem = dev_ptr->dl_register;
-        uint16_t res;
+        uint16_t res = 0;
 
-        res = (uint16_t)(0x100 + mem - 1);
+        if (strncmp("INC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)(0x100 + mem + 1);
+        }
+        else if (strncmp("DEC", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)(0x100 + mem - 1);
+        }
         
         CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK);
 
