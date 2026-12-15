@@ -738,6 +738,141 @@ void CpuOpClx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
     }
 }
 
+void CpuOpCmp(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        uint8_t mem = bus_ptr->data;
+        uint8_t old_reg;
+
+        if (strncmp("CMP", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_A;
+        }
+        else if (strncmp("CPX", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_X;
+        }
+        else if (strncmp("CPY", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_Y;
+        }
+
+        uint16_t res = (uint16_t)(0x100 + old_reg - mem);
+
+        CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_C_MASK);
+
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+        return;
+    }
+}
+
+void CpuOpDex(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        uint8_t mem = bus_ptr->data;
+        uint8_t old_reg;
+        uint16_t res;
+
+        if (strncmp("DEX", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_X;
+            res = (uint16_t)(0x100 + old_reg - 1);
+            dev_ptr->regs.reg_X = (uint8_t)(res & 0xFF);
+        }
+        else if (strncmp("DEY", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_Y;
+            res = (uint16_t)(0x100 + old_reg - 1);
+            dev_ptr->regs.reg_Y = (uint8_t)(res & 0xFF);
+        }
+        else if (strncmp("INX", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_X;
+            res = (uint16_t)(0x100 + old_reg + 1);
+            dev_ptr->regs.reg_X = (uint8_t)(res & 0xFF);
+        }
+        else if (strncmp("INY", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            old_reg = dev_ptr->regs.reg_Y;
+            res = (uint16_t)(0x100 + old_reg + 1);
+            dev_ptr->regs.reg_Y = (uint8_t)(res & 0xFF);
+        }
+
+        CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK);
+
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+        return;
+    }
+}
+
+void CpuOpDec(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
+{
+    if (dev_ptr == NULL || bus_ptr == NULL )
+    {
+        LOG_ERROR("Null pointer passed! dev_ptr=%p, bus_ptr=%p", (void*)dev_ptr, (void*)bus_ptr);
+        return;
+    }
+
+    CpuGetValByAddrMode(dev_ptr, bus_ptr);
+
+    if (dev_ptr->t_state == 7)
+    {
+        dev_ptr->dl_register = bus_ptr->data;
+
+        bus_ptr->rw = false;
+        dev_ptr->t_state = 8;
+        return;
+    }
+
+    if (dev_ptr->t_state == 8)
+    {
+        uint8_t mem = dev_ptr->dl_register;
+        uint16_t res;
+
+        res = (uint16_t)(0x100 + mem - 1);
+        
+        CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK);
+
+        bus_ptr->data = (uint8_t)(res & 0xFF);
+
+        bus_ptr->rw = false;
+        dev_ptr->t_state = 9;
+        return;
+    }
+
+    if (dev_ptr->t_state == 9)
+    {
+        dev_ptr->regs.reg_PC++;
+        bus_ptr->addr = dev_ptr->regs.reg_PC;
+        bus_ptr->rw = true;
+        dev_ptr->t_state = 0;
+        return;
+    }
+}
+
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
     if (dev_ptr == NULL || bus_ptr == NULL )

@@ -152,6 +152,9 @@ void CpuOpBcx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBit(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpBrk(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 void CpuOpClx(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpCmp(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpDec(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
+void CpuOpDex(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr);
 
 /*
  * cpu_instr_t cpu_instr_wcd_65c02[0xFF] =
@@ -221,6 +224,34 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x38] = {"SEC", ADDR_MODE_IMPL,  false, CpuOpClx},
     [0xF8] = {"SED", ADDR_MODE_IMPL,  false, CpuOpClx},
     [0x78] = {"SEI", ADDR_MODE_IMPL,  false, CpuOpClx},
+
+    [0xC9] = {"CMP", ADDR_MODE_IMM,   false, CpuOpCmp},
+    [0xC5] = {"CMP", ADDR_MODE_ZPG,   false, CpuOpCmp},
+    [0xD5] = {"CMP", ADDR_MODE_ZPG_X, false, CpuOpCmp},
+    [0xCD] = {"CMP", ADDR_MODE_ABS,   false, CpuOpCmp},
+    [0xDD] = {"CMP", ADDR_MODE_ABS_X, false, CpuOpCmp},
+    [0xD9] = {"CMP", ADDR_MODE_ABS_Y, false, CpuOpCmp},
+    [0xC1] = {"CMP", ADDR_MODE_X_IND, false, CpuOpCmp},
+    [0xD1] = {"CMP", ADDR_MODE_IND_Y, false, CpuOpCmp},
+
+    [0xE0] = {"CPX", ADDR_MODE_IMM,   false, CpuOpCmp},
+    [0xE4] = {"CPX", ADDR_MODE_ZPG,   false, CpuOpCmp},
+    [0xEC] = {"CPX", ADDR_MODE_ABS,   false, CpuOpCmp},
+
+    [0xC0] = {"CPY", ADDR_MODE_IMM,   false, CpuOpCmp},
+    [0xC4] = {"CPY", ADDR_MODE_ZPG,   false, CpuOpCmp},
+    [0xCC] = {"CPY", ADDR_MODE_ABS,   false, CpuOpCmp},
+
+    [0xC6] = {"DEC", ADDR_MODE_ZPG,   true,  CpuOpDec},
+    [0xD6] = {"DEC", ADDR_MODE_ZPG_X, true,  CpuOpDec},
+    [0xCE] = {"DEC", ADDR_MODE_ABS,   true,  CpuOpDec},
+    [0xDE] = {"DEC", ADDR_MODE_ABS_X, true,  CpuOpDec},
+
+    [0xCA] = {"DEX", ADDR_MODE_IMPL,  false, CpuOpDex},
+    [0x88] = {"DEY", ADDR_MODE_IMPL,  false, CpuOpDex},
+    [0xE8] = {"INX", ADDR_MODE_IMPL,  false, CpuOpDex},
+    [0xC8] = {"INY", ADDR_MODE_IMPL,  false, CpuOpDex},
+
 
     [0x00] = {"BRK", ADDR_MODE_IMPL,  false, CpuOpBrk}
 };
