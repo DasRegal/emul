@@ -232,6 +232,24 @@ const cpu_instr_t cpu_instr_nmos[256] =
     [0x0E] = {"ASL", ADDR_MODE_ABS,   true,  CpuOpAsl},
     [0x1E] = {"ASL", ADDR_MODE_ABS_X, true,  CpuOpAsl},
 
+    [0x4A] = {"LSR", ADDR_MODE_A,     false, CpuOpAsl},
+    [0x46] = {"LSR", ADDR_MODE_ZPG,   true,  CpuOpAsl},
+    [0x56] = {"LSR", ADDR_MODE_ZPG_X, true,  CpuOpAsl},
+    [0x4E] = {"LSR", ADDR_MODE_ABS,   true,  CpuOpAsl},
+    [0x5E] = {"LSR", ADDR_MODE_ABS_X, true,  CpuOpAsl},
+
+    [0x2A] = {"ROL", ADDR_MODE_A,     false, CpuOpAsl},
+    [0x26] = {"ROL", ADDR_MODE_ZPG,   true,  CpuOpAsl},
+    [0x36] = {"ROL", ADDR_MODE_ZPG_X, true,  CpuOpAsl},
+    [0x2E] = {"ROL", ADDR_MODE_ABS,   true,  CpuOpAsl},
+    [0x3E] = {"ROL", ADDR_MODE_ABS_X, true,  CpuOpAsl},
+
+    [0x6A] = {"ROR", ADDR_MODE_A,     false, CpuOpAsl},
+    [0x66] = {"ROR", ADDR_MODE_ZPG,   true,  CpuOpAsl},
+    [0x76] = {"ROR", ADDR_MODE_ZPG_X, true,  CpuOpAsl},
+    [0x6E] = {"ROR", ADDR_MODE_ABS,   true,  CpuOpAsl},
+    [0x7E] = {"ROR", ADDR_MODE_ABS_X, true,  CpuOpAsl},
+
     [0x90] = {"BCC", ADDR_MODE_REL,   false, CpuOpBcx},
     [0xB0] = {"BCS", ADDR_MODE_REL,   false, CpuOpBcx},
     [0xF0] = {"BEQ", ADDR_MODE_REL,   false, CpuOpBcx},

@@ -508,7 +508,8 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 {
     cpu_addr_mode_t addr_mode;
     uint8_t         mem;
-    uint16_t        res;
+    uint16_t        res = 0;
+    uint8_t         carry = 0;
 
     if (dev_ptr == NULL || bus_ptr == NULL )
     {
@@ -520,11 +521,28 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 7)
     {
+        carry = CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P) ? 1 : 0;
         addr_mode = cpu_instr_nmos[dev_ptr->ir_register].addr_mode;
 
         if (addr_mode == ADDR_MODE_A)
         {
-            res = (uint16_t)(dev_ptr->regs.reg_A << 1);
+            if (strncmp("ASL", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+            {
+                res = (uint16_t)(dev_ptr->regs.reg_A << 1);
+            }
+            else if (strncmp("LSR", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+            {
+                res = (dev_ptr->regs.reg_A >> 1) | ((dev_ptr->regs.reg_A & 1) << 8);
+            }
+            else if (strncmp("ROL", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+            {
+                res = (dev_ptr->regs.reg_A << 1) | carry;
+            }
+            else if (strncmp("ROR", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+            {
+                res = (dev_ptr->regs.reg_A >> 1) | (carry << 7) | ((dev_ptr->regs.reg_A & 1) << 8);
+            }
+
             mem = (uint8_t)(res & 0xFF);
             CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_C_MASK);
             dev_ptr->regs.reg_A = mem;
@@ -544,7 +562,26 @@ void CpuOpAsl(cpu_dev_t *dev_ptr, cpu_interface_t *bus_ptr)
 
     if (dev_ptr->t_state == 8)
     {
+        carry = CPU_IS_SET_FLAG_C(dev_ptr->regs.reg_P) ? 1 : 0;
         res = (uint16_t)(dev_ptr->dl_register << 1);
+
+        if (strncmp("ASL", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (uint16_t)(dev_ptr->dl_register << 1);
+        }
+        else if (strncmp("LSR", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (dev_ptr->dl_register >> 1) | ((dev_ptr->dl_register & 1) << 8);
+        }
+        else if (strncmp("ROL", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (dev_ptr->dl_register << 1) | carry;
+        }
+        else if (strncmp("ROR", cpu_instr_nmos[dev_ptr->ir_register].mnemonic, 3) == 0)
+        {
+            res = (dev_ptr->dl_register >> 1) | (carry << 7) | ((dev_ptr->dl_register & 1) << 8);
+        }
+
         mem = (uint8_t)(res & 0xFF);
 
         CpuCheckAndChangeStatusReg(dev_ptr, res, mem, CPU_FLAG_Z_MASK | CPU_FLAG_N_MASK | CPU_FLAG_C_MASK);
